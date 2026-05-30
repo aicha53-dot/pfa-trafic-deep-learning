@@ -20,6 +20,7 @@ Desktop.ini
 
 # Sorties brutes SUMO regenerees localement
 2026-*/
+data/raw/sumo_runs/
 
 # Donnees et modeles:
 # les CSV et PKL finaux sont suivis explicitement avec Git LFS.

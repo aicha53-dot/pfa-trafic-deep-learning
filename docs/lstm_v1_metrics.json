@@ -1,0 +1,81 @@
+{
+  "accuracy": 0.6940534036743949,
+  "classification_report": {
+    "0": {
+      "precision": 0.6976686136488442,
+      "recall": 0.8226395102425241,
+      "f1-score": 0.7550176936167914,
+      "support": 33976.0
+    },
+    "1": {
+      "precision": 0.6253888677513932,
+      "recall": 0.77710106235052,
+      "f1-score": 0.6930393482062029,
+      "support": 35958.0
+    },
+    "2": {
+      "precision": 0.8195004720624839,
+      "recall": 0.5010626853139514,
+      "f1-score": 0.6218878739029196,
+      "support": 38111.0
+    },
+    "accuracy": 0.6940534036743949,
+    "macro avg": {
+      "precision": 0.7141859844875738,
+      "recall": 0.7002677526356652,
+      "f1-score": 0.6899816385753046,
+      "support": 108045.0
+    },
+    "weighted avg": {
+      "precision": 0.7165875719812212,
+      "recall": 0.6940534036743949,
+      "f1-score": 0.6874317071908641,
+      "support": 108045.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      27950,
+      2895,
+      3131
+    ],
+    [
+      6940,
+      27943,
+      1075
+    ],
+    [
+      5172,
+      13843,
+      19096
+    ]
+  ],
+  "train_size": 504210,
+  "validation_size": 108045,
+  "test_size": 108045,
+  "x_shape": [
+    720300,
+    5,
+    13
+  ],
+  "y_shape": [
+    720300
+  ],
+  "feature_names": [
+    "traveltime",
+    "density",
+    "occupancy",
+    "waitingTime",
+    "timeLoss",
+    "speed",
+    "speedRelative",
+    "entered",
+    "left",
+    "flow",
+    "hour_of_day",
+    "minute_of_hour",
+    "is_peak_hour"
+  ],
+  "model_file": "models\\lstm_v1.pt",
+  "scaler_file": "models\\lstm_v1_scaler.pkl"
+}
