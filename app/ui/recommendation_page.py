@@ -20,12 +20,14 @@ def render_project_overview():
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.metric("Modele operationnel", "Random Forest v2")
-        st.caption("Accuracy de reference : environ 0.7622")
+        st.metric("Meilleur modele Phase 3", "Gradient Boosting v2")
+        st.caption("Accuracy 0.9346 | F1 macro 0.9345 sur echantillon stratifie.")
 
     with col2:
-        st.metric("Prototype temporel", "LSTM v1")
-        st.caption("Approche Deep Learning exploratoire : environ 0.6941")
+        st.metric("Modele integre a la demo", "Random Forest v2")
+        st.caption(
+            "Conserve dans le moteur applicatif pour sa stabilite et son integration existante."
+        )
 
     with col3:
         st.metric("Bloc applicatif", "Moteur de recommandation")
@@ -51,7 +53,12 @@ def render_recommendation_section():
 
     context = render_context_controls()
     recommender = get_recommender()
-    candidate_routes = get_candidate_routes(start, destination, context)
+    candidate_routes = get_cached_candidate_routes(
+        start,
+        destination,
+        context.scenario_type,
+        context.hour_of_day,
+    )
 
     st.caption(f"{len(candidate_routes)} routes candidates disponibles pour cette demonstration.")
     st.info(f"Contexte utilise pour la recommandation : {context.label}")
@@ -62,7 +69,8 @@ def render_recommendation_section():
             st.warning("Le point de depart et le point d'arrivee doivent etre differents.")
             clear_recommendation_state()
         else:
-            result = recommender.recommend(candidate_routes, context)
+            with st.spinner("Calcul de la recommandation et preparation de la carte..."):
+                result = recommender.recommend(candidate_routes, context)
             st.session_state["recommendation_context"] = {
                 "start": start,
                 "destination": destination,
@@ -70,11 +78,19 @@ def render_recommendation_section():
                 "result": result,
                 "candidate_routes": candidate_routes,
             }
+            st.toast("Itineraire recommande pret sur la carte.")
 
     active_context = get_active_recommendation_context(start, destination, context)
     if active_context:
         ranked_routes = get_ranked_routes(active_context["result"])
-        render_interactive_map(start, destination, ranked_routes, active_context["candidate_routes"])
+        st.markdown("### Resultat de recommandation")
+        with st.container():
+            render_interactive_map(
+                start,
+                destination,
+                ranked_routes,
+                active_context["candidate_routes"],
+            )
         render_recommendation_result(active_context["result"])
     else:
         render_interactive_map(start, destination)
@@ -83,6 +99,17 @@ def render_recommendation_section():
 @st.cache_resource
 def get_recommender():
     return RouteRecommender()
+
+
+@st.cache_data(show_spinner=False)
+def get_cached_candidate_routes(
+    start: str,
+    destination: str,
+    scenario_type: str,
+    hour_of_day: int,
+) -> list[dict]:
+    context = build_routing_context(scenario_type, hour_of_day)
+    return get_candidate_routes(start, destination, context)
 
 
 def render_context_controls():
@@ -106,12 +133,21 @@ def render_context_controls():
         )
 
     context = build_routing_context(scenario_type, hour_of_day)
+    render_context_summary(context)
     st.caption(
         "Heures reellement disponibles dans le dataset actuel : "
         + ", ".join(SUPPORTED_HOUR_LABELS[hour] for hour in SUPPORTED_HOURS)
-        + f". Type de jour associe : {context.day_type}."
+        + f". Profil trafic associe : {context.day_type_label}."
     )
     return context
+
+
+def render_context_summary(context):
+    summary = context.as_display_dict()
+    columns = st.columns(4)
+    for index, (label, value) in enumerate(summary.items()):
+        with columns[index % len(columns)]:
+            st.metric(label, value)
 
 
 def render_sumo_matching_status(start: str, destination: str, candidate_routes: list[dict]):
@@ -164,7 +200,7 @@ def render_current_limits():
             - Les scores globaux des routes candidates restent encore demonstratifs.
             - Les segments SUMO sont colores avec les metriques agregees par `edge_id`.
             - Les destinations trop eloignees du reseau SUMO local utilisent un fallback annonce.
-            - Les heures disponibles dans les donnees actuelles sont limitees a 00:00 et 01:00.
-            - Cette V1 valide surtout la logique metier : scoring, classement, carte et explication.
+            - Les heures disponibles correspondent aux runs multi-heures valides : 07:00, 08:00, 12:00, 17:00, 18:00 et 22:00.
+            - Cette version affiche la recommandation, le contexte, la fiabilite, l'ISI et les segments critiques.
             """
         )

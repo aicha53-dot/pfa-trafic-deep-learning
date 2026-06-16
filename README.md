@@ -1,117 +1,119 @@
-# Prediction et Gestion intelligente du Trafic Routier
+# Prediction et gestion intelligente du trafic routier
 
-Projet PFA autour de la prediction de congestion routiere et de la recommandation d'itineraire dans le perimetre Rabat-Agdal.
+Projet PFA autour de la prediction de congestion routiere, de la gestion du trafic
+et de la recommandation d'itineraire dans le perimetre Rabat-Agdal.
+
+## Etat final
+
+Les six phases du projet sont validees :
+
+1. base SUMO multi-heures et pipeline anti-fuite ;
+2. enrichissement meteo, temporel et calendrier ;
+3. comparaison RF, GB, LSTM et BiLSTM + Attention ;
+4. indicateurs de gestion trafic : `near_traffic_light`, ISI, fiabilite, Plan A/B ;
+5. application Streamlit avec recommandation, contexte et dashboard superviseur ;
+6. documentation finale et preparation soutenance.
 
 ## Structure
 
 ```text
-app/                         # Interface, moteur applicatif et donnees demo
+app/                         # Interface Streamlit et moteur applicatif
 data/
   raw/sumo_runs/             # Runs SUMO bruts
-  processed/                 # Datasets intermediaires et sequences LSTM
+  processed/                 # Datasets intermediaires, sequences LSTM, sorties Phase 4
   final/                     # Dataset principal tabulaire
-docs/                        # Documentation finale et resultats principaux
+docs/                        # Documentation finale, metriques, figures et soutenance
 models/                      # Modeles entraines
 scripts/
-  app/                       # Scripts de demonstration applicative
   data_preparation/          # Pipeline donnees
   modeling/                  # Entrainement et preparation modeles
+  traffic_management/        # Indicateurs de gestion trafic
 tests/                       # Tests applicatifs
 ```
 
-## Donnees et modeles principaux
+## Donnees principales
 
-Dataset tabulaire principal :
+Dataset modele :
 
 ```text
 data/final/traffic_congestion_model_dataset_v2.csv
 ```
 
-Meilleur modele operationnel actuel :
+Dataset edge-level pour l'application :
 
 ```text
-models/best_random_forest_v2.pkl
+data/processed/dataset_traffic_phase2_v3_lag_clean.csv
 ```
 
-Baseline actuelle :
+Sequences temporelles :
 
 ```text
-Random Forest v2 - accuracy environ 0.7622
+data/processed/lstm_sequences_v1.npz
 ```
 
-Prototype Deep Learning :
+Le dataset final contient les heures validees :
 
 ```text
-models/lstm_v1.pt
+07:00, 08:00, 12:00, 17:00, 18:00, 22:00
 ```
 
-Le LSTM v1 reste une piste exploratoire et ne bat pas encore la Random Forest v2.
+et les conditions meteo simulees :
 
-## Interface Streamlit
+```text
+clear, rain, fog
+```
 
-Lancer l'application web :
+## Modeles Phase 3
+
+| Modele | Accuracy | F1 macro | Artefact |
+|---|---:|---:|---|
+| Random Forest v2 | 0.9159 | 0.9159 | `models/random_forest_v2_phase3.pkl` |
+| Gradient Boosting v2 | 0.9346 | 0.9345 | `models/gradient_boosting_v2_phase3.pkl` |
+| LSTM v1 | 0.8137 | 0.8103 | `models/lstm_v1_phase3.pt` |
+| BiLSTM + Attention | 0.7986 | 0.7991 | `models/bilstm_attention_phase3.pt` |
+
+Le Gradient Boosting obtient le meilleur score sur l'echantillon Phase 3.
+Random Forest reste une baseline robuste et interpretable. Les modeles
+sequentiels justifient la piste Deep Learning temporelle, mais restent
+exploratoires pour cette version.
+
+## Gestion du trafic Phase 4
+
+Sorties principales :
+
+```text
+data/processed/edge_traffic_light_features.csv
+data/processed/edge_traffic_management_metrics.csv
+data/processed/intersection_stress_index.csv
+data/processed/top_critical_traffic_segments.csv
+data/processed/traffic_light_plan_ab_comparison.csv
+```
+
+Indicateurs :
+
+- `near_traffic_light` : edge proche ou connecte a un feu SUMO ;
+- `intersection_stress_index` : stress base sur attente, perte de temps et densite ;
+- `reliability_score` : stabilite du temps de parcours ;
+- comparaison Plan A / Plan B des feux sur un run representatif.
+
+## Application Streamlit
+
+Lancer l'application :
 
 ```bash
 streamlit run app/streamlit_app.py
 ```
 
-L'interface permet de :
+L'interface contient :
 
-- presenter le projet ;
-- choisir un point de depart et un point d'arrivee ;
-- afficher une carte interactive Folium centree sur Rabat-Agdal ;
-- afficher les marqueurs depart/arrivee ;
-- tracer les routes candidates avec un code couleur ;
-- recommander une route ;
-- afficher les alternatives, les scores et l'interpretation automatique.
+- une vue generale ;
+- une page de recommandation d'itineraire ;
+- un dashboard superviseur ;
+- une carte Folium ;
+- l'affichage du contexte utilise : heure, meteo, jour ferie, weekend, heure de pointe ;
+- la fiabilite, l'ISI et les segments critiques.
 
-Documentation principale :
-
-```text
-docs/final_project_explanation.md
-docs/final_cleanup_report.md
-docs/model_comparison_v2.md
-docs/lstm_preparation_v1.md
-docs/lstm_results_v1.md
-docs/route_recommendation_design.md
-```
-
-Les anciennes archives du projet ont ete sorties de la version active et conservees
-hors du depot actif dans une sauvegarde locale.
-
-## Moteur de recommandation
-
-Module principal :
-
-```text
-app/domain/route_recommender.py
-```
-
-Demo console :
-
-```bash
-python scripts/app/demo_route_recommendation.py
-```
-
-Tests :
-
-```bash
-python -m unittest discover tests
-```
-
-Documentation :
-
-```text
-docs/route_recommendation_design.md
-```
-
-## Pipeline reproductible
-
-Installer les dependances :
-
-```bash
-pip install -r requirements.txt
-```
+## Pipeline utile
 
 Relancer la preparation des donnees :
 
@@ -121,60 +123,42 @@ python scripts/data_preparation/02_enrich_context_features.py
 python scripts/data_preparation/03_build_composite_target.py
 python scripts/data_preparation/04_add_lag_features.py
 python scripts/data_preparation/05_prepare_model_dataset.py
-```
-
-Reentrainer la baseline :
-
-```bash
-python scripts/modeling/train_best_model.py
-```
-
-Entrainer Gradient Boosting v2 :
-
-```bash
-python scripts/modeling/train_gradient_boosting_v2.py
-```
-
-Le modele Gradient Boosting entraine a ete sorti de la version active, car il ne
-remplace pas la baseline.
-
-Preparer les sequences LSTM :
-
-```bash
 python scripts/modeling/prepare_lstm_sequences.py
 ```
 
-Entrainer le prototype LSTM :
+Relancer les modeles Phase 3 :
 
 ```bash
-python scripts/modeling/train_lstm_v1.py
+python scripts/modeling/train_tabular_models_phase3.py
+python scripts/modeling/train_sequence_models_phase3.py
 ```
 
-## Statut actuel
+Relancer les indicateurs Phase 4 :
 
-- Random Forest v2 reste le meilleur modele operationnel.
-- Gradient Boosting v2 a ete teste mais ne depasse pas la baseline.
-- LSTM v1 prouve la demarche Deep Learning temporelle mais reste moins performant.
-- Le moteur de recommandation est modulaire et teste.
-- L'interface Streamlit est demonstrable avec carte interactive, edges SUMO et scoring de route base sur les segments.
-- Le document `docs/final_project_explanation.md` sert de support principal pour comprendre et presenter le projet.
+```bash
+python scripts/traffic_management/build_phase4_traffic_management_features.py
+python scripts/traffic_management/compare_tls_plan_ab.py
+```
 
-## Limites actuelles
+Tests applicatifs :
 
-- Certaines routes candidates restent demonstratives quand la couverture SUMO locale est insuffisante.
-- La carte peut utiliser des traces calculees depuis le reseau SUMO local, avec coloration individuelle des segments.
-- Le score global des routes utilise les edges SUMO et Random Forest v2 lorsque les features sont disponibles.
-- La recommandation prend maintenant en compte un contexte utilisateur : scenario de trafic et heure de depart.
-- L'interface limite explicitement le choix horaire aux heures vraiment disponibles : 00:00 et 01:00.
-- Les routes SUMO trop mal rattachees au reseau local basculent vers un fallback annonce, afin d'eviter des traces peu credibles.
-- L'integration complete OSM/SUMO reste la prochaine etape.
-- Les poids du score de recommandation devront etre calibres plus finement.
+```bash
+python -m unittest tests.test_route_recommender
+```
 
-## Prochaines etapes
+## Documentation finale
 
-- Connecter un graphe OSM/SUMO pour generer de vraies alternatives.
-- Remplacer les geometries de demonstration par des traces routiers reels.
-- Etendre les heures/scenarios disponibles pour rendre la recommandation plus riche.
-- Remplacer les derniers fallbacks demonstratifs par des features temps reel ou simulees.
-- Ajouter une carte avec couleurs par niveau de congestion.
-- Preparer les supports de soutenance et les visualisations finales.
+Lire dans cet ordre :
+
+1. `docs/final_project_summary.md`
+2. `docs/final_architecture.md`
+3. `docs/benchmark_models.md`
+4. `docs/phase4_traffic_management.md`
+5. `docs/phase5_application.md`
+6. `docs/soutenance_summary.md`
+7. `docs/jury_questions.md`
+
+## Statut soutenance
+
+Le projet est pret pour une demonstration PFA : la chaine simulation, donnees,
+modeles, gestion trafic, recommandation et interface est complete et documentee.

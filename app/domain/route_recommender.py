@@ -39,6 +39,9 @@ class SegmentEvaluation:
     density_component: float
     speed_component: float
     segment_score: float
+    reliability_score: float | None = None
+    intersection_stress_index: float | None = None
+    near_traffic_light: int = 0
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,9 @@ class RouteEvaluation:
     segment_count: int
     explanation: str
     segments: list[SegmentEvaluation]
+    average_reliability_score: float | None = None
+    average_intersection_stress_index: float | None = None
+    traffic_light_segment_count: int = 0
 
 
 class RouteRecommender:
@@ -112,6 +118,9 @@ class RouteRecommender:
                 segment_count=0,
                 explanation="Route vide: aucun segment a evaluer.",
                 segments=[],
+                average_reliability_score=None,
+                average_intersection_stress_index=None,
+                traffic_light_segment_count=0,
             )
 
         if route.get("sumo_segments"):
@@ -126,6 +135,17 @@ class RouteRecommender:
             segment.predicted_congestion_level * segment.length_km
             for segment in evaluated_segments
         ) / total_length
+        weighted_reliability = self._weighted_optional_average(
+            evaluated_segments,
+            "reliability_score",
+        )
+        weighted_isi = self._weighted_optional_average(
+            evaluated_segments,
+            "intersection_stress_index",
+        )
+        traffic_light_segment_count = sum(
+            int(segment.near_traffic_light) for segment in evaluated_segments
+        )
 
         return RouteEvaluation(
             route_id=route_id,
@@ -138,6 +158,9 @@ class RouteRecommender:
                 f"segments et {total_length:.2f} km."
             ),
             segments=evaluated_segments,
+            average_reliability_score=weighted_reliability,
+            average_intersection_stress_index=weighted_isi,
+            traffic_light_segment_count=traffic_light_segment_count,
         )
 
     def evaluate_segment(self, segment: Mapping[str, Any]) -> SegmentEvaluation:
@@ -173,6 +196,11 @@ class RouteRecommender:
             density_component=density_component,
             speed_component=speed_component,
             segment_score=segment_score,
+            reliability_score=self._optional_float(segment.get("reliability_score")),
+            intersection_stress_index=self._optional_float(
+                segment.get("intersection_stress_index")
+            ),
+            near_traffic_light=int(segment.get("near_traffic_light") or 0),
         )
 
     def evaluate_sumo_segment(self, segment: Mapping[str, Any]) -> SegmentEvaluation:
@@ -209,6 +237,11 @@ class RouteRecommender:
             density_component=density_component,
             speed_component=speed_component,
             segment_score=segment_score,
+            reliability_score=self._optional_float(segment.get("reliability_score")),
+            intersection_stress_index=self._optional_float(
+                segment.get("intersection_stress_index")
+            ),
+            near_traffic_light=int(segment.get("near_traffic_light") or 0),
         )
 
     def predict_congestion_level(self, segment: Mapping[str, Any]) -> int:
@@ -219,13 +252,13 @@ class RouteRecommender:
         return self._rule_based_congestion_level(segment)
 
     def predict_edge_congestion_level(self, edge_id: str, segment: Mapping[str, Any]) -> int:
+        if "congestion_level" in segment:
+            return int(segment.get("congestion_level", 1))
+
         if self.edge_predictor is not None:
             prediction = self.edge_predictor.predict_edge(edge_id, self.context)
             if prediction is not None:
                 return prediction
-
-        if "congestion_level" in segment:
-            return int(segment.get("congestion_level", 1))
 
         return self._rule_based_congestion_level(segment)
 
@@ -242,7 +275,8 @@ class RouteRecommender:
     def _rule_based_congestion_level(self, segment: Mapping[str, Any]) -> int:
         density = self._bounded_ratio(segment.get("density", 0.0), self.config.reference_density)
         time_loss = self._bounded_ratio(
-            segment.get("timeLoss", 0.0), self.config.reference_time_loss
+            segment.get("timeLoss", segment.get("time_loss", 0.0)),
+            self.config.reference_time_loss,
         )
         speed_penalty = self._speed_penalty(segment.get("speed", 0.0))
         congestion_proxy = 0.45 * density + 0.35 * time_loss + 0.20 * speed_penalty
@@ -270,6 +304,33 @@ class RouteRecommender:
         numeric_value = float(value or fallback)
         return numeric_value if numeric_value > 0 else fallback
 
+    @staticmethod
+    def _optional_float(value: Any) -> float | None:
+        if value is None:
+            return None
+        try:
+            numeric_value = float(value)
+        except (TypeError, ValueError):
+            return None
+        if np.isnan(numeric_value):
+            return None
+        return numeric_value
+
+    @staticmethod
+    def _weighted_optional_average(
+        segments: Sequence[SegmentEvaluation],
+        attribute_name: str,
+    ) -> float | None:
+        values = [
+            (getattr(segment, attribute_name), segment.length_km)
+            for segment in segments
+            if getattr(segment, attribute_name) is not None
+        ]
+        total_weight = sum(weight for _, weight in values)
+        if total_weight <= 0:
+            return None
+        return sum(float(value) * weight for value, weight in values) / total_weight
+
 
 def route_evaluation_to_dict(route: RouteEvaluation) -> dict[str, Any]:
     return {
@@ -277,6 +338,9 @@ def route_evaluation_to_dict(route: RouteEvaluation) -> dict[str, Any]:
         "score": route.score,
         "total_length_km": route.total_length_km,
         "average_congestion_level": route.average_congestion_level,
+        "average_reliability_score": route.average_reliability_score,
+        "average_intersection_stress_index": route.average_intersection_stress_index,
+        "traffic_light_segment_count": route.traffic_light_segment_count,
         "segment_count": route.segment_count,
         "explanation": route.explanation,
         "segments": [segment.__dict__ for segment in route.segments],

@@ -42,7 +42,7 @@ def render_best_route_card(best_route: RouteEvaluation, routes: list[RouteEvalua
     worst_route = routes[-1]
     score_gap = worst_route.score - best_route.score if len(routes) > 1 else 0.0
 
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3, col4, col5 = st.columns(5)
     with col1:
         st.metric("Meilleure route", best_route.route_id)
     with col2:
@@ -50,6 +50,8 @@ def render_best_route_card(best_route: RouteEvaluation, routes: list[RouteEvalua
     with col3:
         st.metric("Congestion moyenne", f"{best_route.average_congestion_level:.2f}/2")
     with col4:
+        st.metric("Fiabilite", format_optional_score(best_route.average_reliability_score))
+    with col5:
         st.metric("Ecart avec la moins favorable", f"{score_gap:.3f}")
 
 
@@ -66,12 +68,21 @@ def render_automatic_interpretation(routes: list[RouteEvaluation]):
     else:
         comparison = "Aucune alternative exploitable n'est disponible pour cette selection."
 
+    reliability_text = format_optional_score(best_route.average_reliability_score)
+    stress_text = format_optional_score(best_route.average_intersection_stress_index)
+    reliability_tradeoff = build_reliability_tradeoff_text(best_route, routes)
+    stress_tradeoff = build_stress_tradeoff_text(best_route, routes)
+
     st.markdown("#### Interpretation automatique")
     st.write(
         f"La route **{best_route.route_id}** est recommandee car elle obtient le score "
         f"le plus faible (**{best_route.score:.3f}**). Son niveau moyen de congestion "
         f"est de **{best_route.average_congestion_level:.2f}/2** sur "
         f"**{best_route.total_length_km:.2f} km**. {comparison} "
+        f"Sa fiabilite moyenne est de **{reliability_text}** et son ISI moyen de "
+        f"**{stress_text}**. Elle traverse **{best_route.traffic_light_segment_count}** "
+        "segment(s) proche(s) d'un feu. "
+        f"{reliability_tradeoff} {stress_tradeoff} "
         f"La route la moins favorable dans cette simulation est **{worst_route.route_id}**, "
         f"avec un score de **{worst_route.score:.3f}**."
     )
@@ -88,6 +99,9 @@ def render_routes_table(routes: list[RouteEvaluation]):
                 "Score": round(route.score, 3),
                 "Distance (km)": round(route.total_length_km, 2),
                 "Congestion moyenne": round(route.average_congestion_level, 2),
+                "Fiabilite": format_optional_score(route.average_reliability_score),
+                "ISI moyen": format_optional_score(route.average_intersection_stress_index),
+                "Segments pres feux": route.traffic_light_segment_count,
                 "Segments": route.segment_count,
             }
             for rank, route in enumerate(routes, start=1)
@@ -118,6 +132,9 @@ def render_route_details(routes: list[RouteEvaluation]):
                         "Retard": round(segment.time_loss_component, 3),
                         "Densite": round(segment.density_component, 3),
                         "Vitesse": round(segment.speed_component, 3),
+                        "Fiabilite": format_optional_score(segment.reliability_score),
+                        "ISI": format_optional_score(segment.intersection_stress_index),
+                        "Feu proche": "oui" if segment.near_traffic_light else "non",
                     }
                     for segment in route.segments
                 ]
@@ -148,5 +165,62 @@ def render_score_summary(routes: list[RouteEvaluation]):
         )
         st.progress(
             normalized_score,
-            text=f"{status} | congestion moyenne {route.average_congestion_level:.2f}/2",
+            text=(
+                f"{status} | congestion moyenne {route.average_congestion_level:.2f}/2 "
+                f"| fiabilite {format_optional_score(route.average_reliability_score)}"
+            ),
         )
+
+
+def format_optional_score(value: float | None) -> str:
+    if value is None:
+        return "N/A"
+    return f"{value:.1f}/100"
+
+
+def build_reliability_tradeoff_text(
+    best_route: RouteEvaluation,
+    routes: list[RouteEvaluation],
+) -> str:
+    comparable_routes = [
+        route for route in routes if route.average_reliability_score is not None
+    ]
+    if not comparable_routes or best_route.average_reliability_score is None:
+        return "La fiabilite n'est pas disponible pour comparer toutes les routes."
+
+    most_reliable = max(
+        comparable_routes,
+        key=lambda route: route.average_reliability_score or -1.0,
+    )
+    delta = (most_reliable.average_reliability_score or 0.0) - best_route.average_reliability_score
+    if most_reliable.route_id != best_route.route_id and delta > 1.0:
+        return (
+            f"Arbitrage important : **{most_reliable.route_id}** est plus fiable "
+            f"(+{delta:.1f} points), mais son score global est moins favorable."
+        )
+    return "La route recommandee reste competitive sur la fiabilite."
+
+
+def build_stress_tradeoff_text(
+    best_route: RouteEvaluation,
+    routes: list[RouteEvaluation],
+) -> str:
+    comparable_routes = [
+        route for route in routes if route.average_intersection_stress_index is not None
+    ]
+    if not comparable_routes or best_route.average_intersection_stress_index is None:
+        return "L'ISI n'est pas disponible pour comparer toutes les routes."
+
+    least_stressed = min(
+        comparable_routes,
+        key=lambda route: route.average_intersection_stress_index or 101.0,
+    )
+    delta = best_route.average_intersection_stress_index - (
+        least_stressed.average_intersection_stress_index or 0.0
+    )
+    if least_stressed.route_id != best_route.route_id and delta > 5.0:
+        return (
+            f"Cote stress, **{least_stressed.route_id}** a un ISI plus faible "
+            f"(-{delta:.1f} points), mais le score global privilegie la route recommandee."
+        )
+    return "Son niveau de stress reste coherent avec le score global."

@@ -7,3 +7,4 @@ torch
 streamlit
 folium
 streamlit-folium
+holidays

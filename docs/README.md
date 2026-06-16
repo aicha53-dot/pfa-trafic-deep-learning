@@ -1,88 +1,61 @@
 # Documentation du projet
 
-Ce dossier contient la documentation active du projet PFA : explication globale,
-comparaison des modeles, documentation LSTM, design de recommandation, resultats
-et figures.
+Ce dossier contient la documentation finale du projet PFA : resume global,
+architecture, benchmark des modeles, gestion trafic, application Streamlit,
+preparation soutenance et questions jury.
 
 ## Lire en premier
 
-Pour comprendre rapidement le projet, lire dans cet ordre :
+1. `final_project_summary.md` : resume final du projet et messages essentiels.
+2. `final_architecture.md` : architecture finale, fichiers et flux de donnees.
+3. `benchmark_models.md` : comparaison RF, GB, LSTM et BiLSTM + Attention.
+4. `phase4_traffic_management.md` : ISI, fiabilite, feux et Plan A/B.
+5. `phase5_application.md` : application Streamlit et dashboard superviseur.
+6. `soutenance_summary.md` : plan oral, ordre des slides et demo.
+7. `jury_questions.md` : questions probables et reponses courtes.
 
-1. `final_project_explanation.md` : vision globale et histoire complete du projet.
-2. `model_comparison_v2.md` : comparaison Random Forest v2 / Gradient Boosting v2.
-3. `route_recommendation_design.md` : logique du moteur de recommandation.
-4. `lstm_results_v1.md` : resultats du prototype Deep Learning.
-5. `lstm_preparation_v1.md` : preparation des sequences LSTM.
-
-## Documents essentiels
-
-| Document | Role |
-|---|---|
-| `final_project_explanation.md` | Document principal pour comprendre et presenter le projet |
-| `model_comparison_v2.md` | Justifie le choix de Random Forest v2 comme modele principal |
-| `route_recommendation_design.md` | Explique le scoring et la recommandation d'itineraire |
-| `lstm_results_v1.md` | Explique les resultats du LSTM v1 |
-| `lstm_preparation_v1.md` | Explique la construction des sequences temporelles |
-
-## Documents techniques
+## Documents finaux
 
 | Document | Role |
 |---|---|
-| `lstm_v1_metrics.json` | Metriques detaillees du LSTM v1 |
-| `lstm_v1_history.json` | Historique train/validation du LSTM v1 |
-| `figures/lstm_v1_loss.png` | Courbe de loss du LSTM |
-| `figures/lstm_v1_accuracy.png` | Courbe d'accuracy du LSTM |
+| `final_project_summary.md` | Synthese finale du projet valide |
+| `final_architecture.md` | Architecture finale et pipeline reproductible |
+| `benchmark_models.md` | Resultats Phase 3 et justification ML/DL |
+| `phase4_traffic_management.md` | Gestion trafic, ISI, fiabilite, Plan A/B |
+| `phase5_application.md` | Interface finale et parcours de demonstration |
+| `soutenance_summary.md` | Structure de presentation et demo orale |
+| `jury_questions.md` | Preparation aux questions du jury |
 
-## Documents secondaires
+## Documents techniques utiles
 
 | Document | Role |
 |---|---|
-| `final_cleanup_report.md` | Rapport de nettoyage et d'organisation du projet |
+| `random_forest_v2_phase3_metrics.json` | Metriques detaillees RF Phase 3 |
+| `gradient_boosting_v2_phase3_metrics.json` | Metriques detaillees GB Phase 3 |
+| `lstm_v1_phase3_metrics.json` | Metriques detaillees LSTM Phase 3 |
+| `bilstm_attention_phase3_metrics.json` | Metriques detaillees BiLSTM + Attention |
+| `phase4_traffic_management_summary.json` | Resume machine-readable de la Phase 4 |
+| `phase4_tls_plan_b_summary.md` | Resume comparaison Plan A / Plan B |
 
-Ce document est utile pour comprendre l'organisation, mais il n'est pas le
-support principal de soutenance.
+## Figures principales
 
-## Documents historiques
+Les figures utiles pour les slides sont dans `docs/figures/` :
 
-Les documents d'evolution ancienne ont ete sortis de la version active du projet.
-Ils sont conserves dans une sauvegarde locale externe non versionnee.
+- matrices de confusion RF et GB ;
+- importances de variables RF et GB ;
+- courbes loss/accuracy LSTM ;
+- courbes loss/accuracy BiLSTM + Attention.
 
-Ils servent a conserver la trace des versions successives de l'application et
-des corrections :
+## Documents historiques conserves
 
-- `audit_reorganisation.md`
-- `streamlit_app_v1.md`
-- `streamlit_map_v1.md`
-- `streamlit_routes_map_v2.md`
-- `realistic_routes_v2.md`
-- `segment_coloring_v3.md`
-- `route_scoring_v4.md`
-- `contextual_routing_v5.md`
-- `coherence_fix_v6.md`
+Certains documents restent utiles pour la tracabilite :
 
-Ils ne sont pas necessaires pour lancer ou comprendre la version active, mais
-ils sont utiles pour retracer l'evolution du travail.
+- `final_project_explanation.md`
+- `model_comparison_v2.md`
+- `lstm_preparation_v1.md`
+- `lstm_results_v1.md`
+- `route_recommendation_design.md`
+- `final_cleanup_report.md`
 
-## Note sur la structure actuelle de `app/`
-
-Apres nettoyage, la logique applicative est organisee par conteneurs :
-
-```text
-app/config/       # contexte, points geographiques, features modele
-app/data_access/  # acces dataset et prediction par edge
-app/domain/       # scoring et recommandation
-app/routing/      # routes candidates et reseau SUMO
-app/ui/           # interface Streamlit et carte
-```
-
-Le point d'entree de l'application reste :
-
-```text
-app/streamlit_app.py
-```
-
-## Suggestion future
-
-Un document court `docs/soutenance_summary.md` pourrait etre ajoute plus tard
-pour preparer l'oral : probleme, pipeline, modeles, resultats, demonstration,
-limites et messages cles.
+Ils ne sont plus le support principal de soutenance, mais ils expliquent
+l'evolution du projet.

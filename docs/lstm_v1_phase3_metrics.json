@@ -1,0 +1,115 @@
+{
+  "model_slug": "lstm_v1_phase3",
+  "dataset": "data\\processed\\dataset_traffic_phase2_v3_lag_clean.csv",
+  "sequences_reference": "data\\processed\\lstm_sequences_v1.npz",
+  "sample_per_class": 30000,
+  "full_sequence_class_counts": {
+    "0": 19950840,
+    "1": 19959660,
+    "2": 19977300
+  },
+  "sample_rows": 89947,
+  "train_rows": 62962,
+  "validation_rows": 13492,
+  "test_rows": 13493,
+  "skipped_groups": 0,
+  "accuracy": 0.8136811680130438,
+  "f1_macro": 0.8103149798057622,
+  "classification_report": {
+    "0": {
+      "precision": 0.7797267355982275,
+      "recall": 0.939906521255286,
+      "f1-score": 0.8523564436370976,
+      "support": 4493.0
+    },
+    "1": {
+      "precision": 0.8469245755635959,
+      "recall": 0.6762222222222222,
+      "f1-score": 0.7520079080687013,
+      "support": 4500.0
+    },
+    "2": {
+      "precision": 0.8280553077609277,
+      "recall": 0.8251111111111111,
+      "f1-score": 0.8265805877114871,
+      "support": 4500.0
+    },
+    "accuracy": 0.8136811680130438,
+    "macro avg": {
+      "precision": 0.818235539640917,
+      "recall": 0.8137466181962064,
+      "f1-score": 0.8103149798057622,
+      "support": 13493.0
+    },
+    "weighted avg": {
+      "precision": 0.8182555175278434,
+      "recall": 0.8136811680130438,
+      "f1-score": 0.8102931692190268,
+      "support": 13493.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      4223,
+      54,
+      216
+    ],
+    [
+      902,
+      3043,
+      555
+    ],
+    [
+      291,
+      496,
+      3713
+    ]
+  ],
+  "history": {
+    "train_loss": [
+      1.0652120812171515,
+      0.9281806896119199,
+      0.6526527913964569
+    ],
+    "train_accuracy": [
+      0.4738254820367841,
+      0.6789174422667641,
+      0.7540580032400496
+    ],
+    "val_loss": [
+      1.01477707301761,
+      0.7873277592263164,
+      0.5078410753997398
+    ],
+    "val_accuracy": [
+      0.6489771716572784,
+      0.7167951378594722,
+      0.8147791283723688
+    ]
+  },
+  "model_file": "models\\lstm_v1_phase3.pt",
+  "scaler_file": "models\\lstm_v1_phase3_scaler.pkl",
+  "loss_figure": "docs\\figures\\lstm_v1_phase3_loss.png",
+  "accuracy_figure": "docs\\figures\\lstm_v1_phase3_accuracy.png",
+  "feature_names": [
+    "traveltime",
+    "density",
+    "occupancy",
+    "waitingTime",
+    "timeLoss",
+    "speed",
+    "speedRelative",
+    "entered",
+    "left",
+    "flow",
+    "hour_of_day",
+    "minute_of_hour",
+    "is_peak_hour",
+    "hour_sin",
+    "hour_cos",
+    "rush_intensity",
+    "speed_drop_ratio",
+    "is_public_holiday",
+    "is_weekend"
+  ]
+}

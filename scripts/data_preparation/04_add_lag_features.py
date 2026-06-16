@@ -12,6 +12,25 @@ output_file = PROCESSED_DATA_DIR / "dataset_traffic_phase2_v3_lag_clean.csv"
 df = pd.read_csv(input_file)
 df = df.sort_values(by=["scenario_type", "edge_id", "interval_begin"]).reset_index(drop=True)
 
+zero_when_missing_cols = [
+    "density",
+    "occupancy",
+    "waitingTime",
+    "timeLoss",
+    "entered",
+    "left",
+    "flow",
+]
+for col in zero_when_missing_cols:
+    if col in df.columns:
+        df[col] = df[col].fillna(0)
+
+if "traveltime" in df.columns:
+    df["traveltime"] = df["traveltime"].fillna(
+        df.groupby("edge_id")["traveltime"].transform("median")
+    )
+    df["traveltime"] = df["traveltime"].fillna(df["traveltime"].median())
+
 group_cols = ["scenario_type", "edge_id"]
 lag_source_cols = ["speed", "density", "waitingTime", "occupancy", "timeLoss"]
 

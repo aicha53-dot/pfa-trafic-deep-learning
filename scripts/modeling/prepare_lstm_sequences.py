@@ -1,4 +1,6 @@
 from pathlib import Path
+import shutil
+import tempfile
 
 import numpy as np
 import pandas as pd
@@ -13,6 +15,7 @@ SEQUENCE_SOURCE_FILE = PROCESSED_DATA_DIR / "dataset_traffic_phase2_v3_lag_clean
 OUTPUT_FILE = PROCESSED_DATA_DIR / "lstm_sequences_v1.npz"
 
 WINDOW_SIZE = 5
+CHUNK_SIZE = 1_000_000
 GROUP_COLS = ["scenario_type", "edge_id"]
 TIME_COL = "interval_begin"
 TARGET_COL = "congestion_level_v2"
@@ -31,6 +34,12 @@ FEATURE_COLS = [
     "hour_of_day",
     "minute_of_hour",
     "is_peak_hour",
+    "hour_sin",
+    "hour_cos",
+    "rush_intensity",
+    "speed_drop_ratio",
+    "is_public_holiday",
+    "is_weekend",
 ]
 
 
@@ -41,35 +50,91 @@ def validate_inputs(df):
         raise ValueError(f"Colonnes manquantes dans le dataset source : {missing_cols}")
 
 
-def build_sequences(df):
-    df = df.sort_values(GROUP_COLS + [TIME_COL]).reset_index(drop=True)
-    df[FEATURE_COLS] = df[FEATURE_COLS].fillna(0)
+def iter_completed_groups():
+    required_cols = GROUP_COLS + [TIME_COL, TARGET_COL] + FEATURE_COLS
+    pending = None
 
-    x_parts = []
-    y_parts = []
+    reader = pd.read_csv(
+        SEQUENCE_SOURCE_FILE,
+        usecols=required_cols,
+        chunksize=CHUNK_SIZE,
+        dtype={"scenario_type": "string", "edge_id": "string"},
+    )
+
+    for chunk in reader:
+        validate_inputs(chunk)
+        if pending is not None:
+            chunk = pd.concat([pending, chunk], ignore_index=True)
+
+        last_key = tuple(chunk.iloc[-1][GROUP_COLS])
+        is_last_group = (
+            (chunk[GROUP_COLS[0]] == last_key[0])
+            & (chunk[GROUP_COLS[1]] == last_key[1])
+        )
+        ready = chunk.loc[~is_last_group]
+        pending = chunk.loc[is_last_group].copy()
+
+        if ready.empty:
+            continue
+
+        for _, group in ready.groupby(GROUP_COLS, sort=False):
+            yield group
+
+    if pending is not None and not pending.empty:
+        for _, group in pending.groupby(GROUP_COLS, sort=False):
+            yield group
+
+
+def clean_group(group):
+    zero_when_missing_cols = [
+        "density",
+        "occupancy",
+        "waitingTime",
+        "timeLoss",
+        "entered",
+        "left",
+        "flow",
+    ]
+    group = group.copy()
+    group[zero_when_missing_cols] = group[zero_when_missing_cols].fillna(0)
+    group["traveltime"] = group["traveltime"].fillna(group["traveltime"].median())
+    group[FEATURE_COLS] = group[FEATURE_COLS].fillna(0)
+    return group
+
+
+def count_sequences():
+    sequence_count = 0
     skipped_groups = 0
 
-    for _, group in df.groupby(GROUP_COLS, sort=False):
+    for group in iter_completed_groups():
         if len(group) <= WINDOW_SIZE:
             skipped_groups += 1
             continue
+        sequence_count += len(group) - WINDOW_SIZE
 
+    if sequence_count == 0:
+        raise ValueError("Aucune sequence n'a pu etre construite.")
+    return sequence_count, skipped_groups
+
+
+def write_sequences(x_seq, y_seq):
+    offset = 0
+    for group in iter_completed_groups():
+        if len(group) <= WINDOW_SIZE:
+            continue
+
+        group = clean_group(group)
         values = group[FEATURE_COLS].to_numpy(dtype=np.float32)
         targets = group[TARGET_COL].to_numpy(dtype=np.int64)
-
         window_index = (
             np.arange(len(group) - WINDOW_SIZE)[:, None]
             + np.arange(WINDOW_SIZE)[None, :]
         )
-        x_parts.append(values[window_index])
-        y_parts.append(targets[WINDOW_SIZE:])
-
-    if not x_parts:
-        raise ValueError("Aucune sequence n'a pu etre construite.")
-
-    x_seq = np.concatenate(x_parts, axis=0)
-    y_seq = np.concatenate(y_parts, axis=0)
-    return x_seq, y_seq, skipped_groups
+        n_sequences = len(group) - WINDOW_SIZE
+        x_seq[offset : offset + n_sequences] = values[window_index]
+        y_seq[offset : offset + n_sequences] = targets[WINDOW_SIZE:]
+        offset += n_sequences
+    return offset
 
 
 def main():
@@ -78,24 +143,46 @@ def main():
     if not SEQUENCE_SOURCE_FILE.exists():
         raise FileNotFoundError(f"Dataset source sequence introuvable : {SEQUENCE_SOURCE_FILE}")
 
-    df = pd.read_csv(SEQUENCE_SOURCE_FILE)
-    validate_inputs(df)
-
-    x_seq, y_seq, skipped_groups = build_sequences(df)
+    sequence_count, skipped_groups = count_sequences()
 
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(
-        OUTPUT_FILE,
-        X_seq=x_seq,
-        y_seq=y_seq,
-        feature_names=np.array(FEATURE_COLS),
-        target_name=np.array(TARGET_COL),
-        group_cols=np.array(GROUP_COLS),
-        time_col=np.array(TIME_COL),
-        window_size=np.array(WINDOW_SIZE),
-        sequence_source_file=np.array(str(SEQUENCE_SOURCE_FILE.relative_to(ROOT_DIR))),
-        final_tabular_dataset=np.array(str(FINAL_TABULAR_DATASET.relative_to(ROOT_DIR))),
-    )
+    temp_dir = Path(tempfile.mkdtemp(prefix="lstm_sequences_", dir=OUTPUT_FILE.parent))
+    try:
+        x_seq = np.lib.format.open_memmap(
+            temp_dir / "X_seq.npy",
+            mode="w+",
+            dtype=np.float32,
+            shape=(sequence_count, WINDOW_SIZE, len(FEATURE_COLS)),
+        )
+        y_seq = np.lib.format.open_memmap(
+            temp_dir / "y_seq.npy",
+            mode="w+",
+            dtype=np.int64,
+            shape=(sequence_count,),
+        )
+        written_count = write_sequences(x_seq, y_seq)
+        if written_count != sequence_count:
+            raise ValueError(
+                f"Nombre de sequences ecrites inattendu : {written_count} au lieu de {sequence_count}"
+            )
+
+        x_seq.flush()
+        y_seq.flush()
+
+        np.savez_compressed(
+            OUTPUT_FILE,
+            X_seq=x_seq,
+            y_seq=y_seq,
+            feature_names=np.array(FEATURE_COLS),
+            target_name=np.array(TARGET_COL),
+            group_cols=np.array(GROUP_COLS),
+            time_col=np.array(TIME_COL),
+            window_size=np.array(WINDOW_SIZE),
+            sequence_source_file=np.array(str(SEQUENCE_SOURCE_FILE.relative_to(ROOT_DIR))),
+            final_tabular_dataset=np.array(str(FINAL_TABULAR_DATASET.relative_to(ROOT_DIR))),
+        )
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
 
     class_counts = pd.Series(y_seq).value_counts().sort_index()
 

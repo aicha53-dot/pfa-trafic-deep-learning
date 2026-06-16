@@ -1,0 +1,115 @@
+{
+  "model_slug": "bilstm_attention_phase3",
+  "dataset": "data\\processed\\dataset_traffic_phase2_v3_lag_clean.csv",
+  "sequences_reference": "data\\processed\\lstm_sequences_v1.npz",
+  "sample_per_class": 30000,
+  "full_sequence_class_counts": {
+    "0": 19950840,
+    "1": 19959660,
+    "2": 19977300
+  },
+  "sample_rows": 89947,
+  "train_rows": 62962,
+  "validation_rows": 13492,
+  "test_rows": 13493,
+  "skipped_groups": 0,
+  "accuracy": 0.7986363299488624,
+  "f1_macro": 0.799122961783404,
+  "classification_report": {
+    "0": {
+      "precision": 0.8557213930348259,
+      "recall": 0.7656354328956154,
+      "f1-score": 0.8081757312345824,
+      "support": 4493.0
+    },
+    "1": {
+      "precision": 0.7325460948829501,
+      "recall": 0.7857777777777778,
+      "f1-score": 0.7582287981130053,
+      "support": 4500.0
+    },
+    "2": {
+      "precision": 0.8179078777442962,
+      "recall": 0.8444444444444444,
+      "f1-score": 0.8309643560026241,
+      "support": 4500.0
+    },
+    "accuracy": 0.7986363299488624,
+    "macro avg": {
+      "precision": 0.8020584552206907,
+      "recall": 0.7986192183726125,
+      "f1-score": 0.799122961783404,
+      "support": 13493.0
+    },
+    "weighted avg": {
+      "precision": 0.8020306155582956,
+      "recall": 0.7986363299488624,
+      "f1-score": 0.7991182653195962,
+      "support": 13493.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      3440,
+      780,
+      273
+    ],
+    [
+      391,
+      3536,
+      573
+    ],
+    [
+      189,
+      511,
+      3800
+    ]
+  ],
+  "history": {
+    "train_loss": [
+      1.074167319066014,
+      0.9157134637736913,
+      0.6021826587692422
+    ],
+    "train_accuracy": [
+      0.4977605539849433,
+      0.6343826434992536,
+      0.7371589212540898
+    ],
+    "val_loss": [
+      1.029363434427116,
+      0.7270124123282367,
+      0.4888617902543543
+    ],
+    "val_accuracy": [
+      0.5964275126000593,
+      0.6935220871627631,
+      0.7960272754224725
+    ]
+  },
+  "model_file": "models\\bilstm_attention_phase3.pt",
+  "scaler_file": "models\\bilstm_attention_phase3_scaler.pkl",
+  "loss_figure": "docs\\figures\\bilstm_attention_phase3_loss.png",
+  "accuracy_figure": "docs\\figures\\bilstm_attention_phase3_accuracy.png",
+  "feature_names": [
+    "traveltime",
+    "density",
+    "occupancy",
+    "waitingTime",
+    "timeLoss",
+    "speed",
+    "speedRelative",
+    "entered",
+    "left",
+    "flow",
+    "hour_of_day",
+    "minute_of_hour",
+    "is_peak_hour",
+    "hour_sin",
+    "hour_cos",
+    "rush_intensity",
+    "speed_drop_ratio",
+    "is_public_holiday",
+    "is_weekend"
+  ]
+}

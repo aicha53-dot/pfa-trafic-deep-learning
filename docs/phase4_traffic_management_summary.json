@@ -1,0 +1,21 @@
+{
+  "sumo_net_file": "data\\raw\\sumo_runs\\2026-04-25-09-15-50\\osm.net.xml.gz",
+  "traffic_dataset": "data\\processed\\dataset_traffic_phase2_v3_lag_clean.csv",
+  "edge_count": 2940,
+  "near_traffic_light_edges": 205,
+  "traffic_light_count": 34,
+  "isi_formula": "100 * (0.40*waitingTime_norm + 0.35*timeLoss_norm + 0.25*density_norm)",
+  "isi_scale_quantile": 0.95,
+  "reliability_formula": "100 * (1 - clipped(traveltime_cv / p95_traveltime_cv))",
+  "scale_values": {
+    "waitingTime": 1.0,
+    "timeLoss": 5.71,
+    "density": 6.23
+  },
+  "outputs": {
+    "edge_traffic_light_features": "data\\processed\\edge_traffic_light_features.csv",
+    "edge_traffic_management_metrics": "data\\processed\\edge_traffic_management_metrics.csv",
+    "intersection_stress_index": "data\\processed\\intersection_stress_index.csv",
+    "top_critical_traffic_segments": "data\\processed\\top_critical_traffic_segments.csv"
+  }
+}

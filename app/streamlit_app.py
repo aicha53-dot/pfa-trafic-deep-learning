@@ -14,6 +14,7 @@ from app.ui.recommendation_page import (  # noqa: E402
     render_project_overview,
     render_recommendation_section,
 )
+from app.ui.supervisor_dashboard import render_supervisor_dashboard  # noqa: E402
 
 
 def main():
@@ -28,10 +29,19 @@ def main():
         "Projet PFA | Perimetre Rabat-Agdal | Prediction de congestion et recommandation d'itineraire"
     )
 
-    render_project_overview()
-    st.divider()
-    render_recommendation_section()
-    render_current_limits()
+    overview_tab, recommendation_tab, supervisor_tab = st.tabs(
+        ["Vue generale", "Recommandation", "Dashboard superviseur"]
+    )
+
+    with overview_tab:
+        render_project_overview()
+        render_current_limits()
+
+    with recommendation_tab:
+        render_recommendation_section()
+
+    with supervisor_tab:
+        render_supervisor_dashboard()
 
 
 if __name__ == "__main__":

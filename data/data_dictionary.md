@@ -18,16 +18,24 @@ pipeline, les colonnes de contexte et la cible de prediction.
 | `interval_begin` | SUMO | Debut de l'intervalle de mesure, en secondes | Feature modele, tri temporel |
 | `interval_end` | SUMO | Fin de l'intervalle de mesure, en secondes | Feature modele |
 | `edge_id` | SUMO | Identifiant du segment routier SUMO | Cle app, metriques par edge, sequences LSTM |
-| `traveltime` | SUMO | Temps de parcours moyen sur le segment | Feature modele et LSTM |
-| `density` | SUMO | Densite de trafic sur le segment | Feature modele, scoring, cible |
-| `occupancy` | SUMO | Taux d'occupation du segment | Feature modele, cible |
-| `waitingTime` | SUMO | Temps d'attente associe au segment | Feature modele, cible |
-| `timeLoss` | SUMO | Perte de temps due au trafic | Feature modele, scoring, cible |
-| `speed` | SUMO | Vitesse moyenne sur le segment | Feature modele, scoring, cible |
+| `traveltime` | SUMO | Temps de parcours moyen sur le segment, en secondes | Feature modele et LSTM |
+| `density` | SUMO | Densite de trafic sur le segment, vehicules/km | Feature modele, scoring, cible |
+| `occupancy` | SUMO | Taux d'occupation du segment, en pourcentage | Feature modele, cible |
+| `waitingTime` | SUMO | Temps d'attente associe au segment, en secondes | Feature modele, cible |
+| `timeLoss` | SUMO | Perte de temps due au trafic, en secondes | Feature modele, scoring, cible |
+| `speed` | SUMO | Vitesse moyenne sur le segment, en m/s | Feature modele, scoring, cible |
 | `speedRelative` | SUMO | Vitesse relative par rapport a une reference SUMO | Feature modele |
 | `entered` | SUMO | Nombre de vehicules entres sur le segment | Feature modele |
 | `left` | SUMO | Nombre de vehicules sortis du segment | Feature modele |
-| `flow` | SUMO | Debit de trafic | Feature modele |
+| `flow` | SUMO | Debit de trafic, vehicules/heure | Feature modele |
+
+Fragilite Phase 1 : certaines colonnes SUMO sont absentes pour les edges sans
+observation sur un intervalle. La politique minimale appliquee est :
+
+- `density`, `occupancy`, `waitingTime`, `timeLoss`, `entered`, `left`, `flow` :
+  valeur `0`, interpretee comme absence d'activite mesuree sur l'intervalle ;
+- `traveltime` : mediane du meme `edge_id`, puis mediane globale si l'edge n'a
+  aucune valeur observee. Un `traveltime=0` serait physiquement fragile.
 
 ## Colonnes de contexte
 
@@ -37,6 +45,7 @@ pipeline, les colonnes de contexte et la cible de prediction.
 | `hour_of_day` | Derivee de `interval_begin` | Heure de la journee | Feature modele, contexte app |
 | `minute_of_hour` | Derivee de `interval_begin` | Minute dans l'heure | Feature modele |
 | `is_peak_hour` | Regle pipeline | Indicateur heure de pointe theorique | Feature modele |
+| `planned_hour_of_day` | Preparation SUMO Phase 1 | Heure nominale du run SUMO multi-heures | Tracabilite processed uniquement |
 | `day_type` | Derivee du scenario | Type de jour simplifie | Contexte informatif |
 | `is_weekend` | Derivee du scenario | Indicateur week-end simplifie | Informatif |
 | `is_holiday` | Constante actuelle | Indicateur jour ferie, actuellement toujours 0 | Informatif |

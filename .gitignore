@@ -24,3 +24,7 @@ data/raw/sumo_runs/
 
 # Donnees et modeles:
 # les CSV et PKL finaux sont suivis explicitement avec Git LFS.
+
+# Artefacts volumineux regenerables localement
+data/processed/*.npz
+models/*_phase3*

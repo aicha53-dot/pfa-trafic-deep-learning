@@ -1,0 +1,121 @@
+{
+  "model_name": "Gradient Boosting v2 Phase 3",
+  "model_file": "models\\gradient_boosting_v2_phase3.pkl",
+  "dataset": "data\\final\\traffic_congestion_model_dataset_v2.csv",
+  "full_class_counts": {
+    "0": 19977300,
+    "1": 19977300,
+    "2": 19977300
+  },
+  "sample_rows": 299995,
+  "train_rows": 239996,
+  "test_rows": 59999,
+  "test_size": 0.2,
+  "random_state": 42,
+  "accuracy": 0.9345655760929349,
+  "f1_macro": 0.9344742049891464,
+  "classification_report": {
+    "0": {
+      "precision": 0.9433014127239974,
+      "recall": 0.9949497474873744,
+      "f1-score": 0.9684374467670893,
+      "support": 19999.0
+    },
+    "1": {
+      "precision": 0.8766899003602002,
+      "recall": 0.93705,
+      "f1-score": 0.9058655774947435,
+      "support": 20000.0
+    },
+    "2": {
+      "precision": 0.9946371519853948,
+      "recall": 0.8717,
+      "f1-score": 0.9291195907056065,
+      "support": 20000.0
+    },
+    "accuracy": 0.9345655760929349,
+    "macro avg": {
+      "precision": 0.9382094883565308,
+      "recall": 0.9345665824957915,
+      "f1-score": 0.9344742049891464,
+      "support": 59999.0
+    },
+    "weighted avg": {
+      "precision": 0.9382094034897102,
+      "recall": 0.9345655760929349,
+      "f1-score": 0.9344736389256824,
+      "support": 59999.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      19898,
+      89,
+      12
+    ],
+    [
+      1177,
+      18741,
+      82
+    ],
+    [
+      19,
+      2547,
+      17434
+    ]
+  ],
+  "feature_count": 31,
+  "feature_names": [
+    "interval_begin",
+    "interval_end",
+    "traveltime",
+    "density",
+    "occupancy",
+    "waitingTime",
+    "timeLoss",
+    "speed",
+    "speedRelative",
+    "entered",
+    "left",
+    "flow",
+    "hour_of_day",
+    "minute_of_hour",
+    "is_peak_hour",
+    "hour_sin",
+    "hour_cos",
+    "rush_intensity",
+    "speed_drop_ratio",
+    "is_weekend",
+    "is_public_holiday",
+    "speed_lag1",
+    "speed_lag2",
+    "density_lag1",
+    "density_lag2",
+    "waitingTime_lag1",
+    "waitingTime_lag2",
+    "occupancy_lag1",
+    "occupancy_lag2",
+    "timeLoss_lag1",
+    "timeLoss_lag2"
+  ],
+  "top_feature_importances": {
+    "hour_sin": 0.357397040221141,
+    "hour_of_day": 0.313649985059885,
+    "hour_cos": 0.11270308356761097,
+    "speed_drop_ratio": 0.058559275227944074,
+    "speedRelative": 0.035398434514474796,
+    "interval_end": 0.030461243758934383,
+    "speed": 0.022709113270063922,
+    "timeLoss": 0.017955702410851305,
+    "waitingTime": 0.013489031000781804,
+    "occupancy": 0.01278905841891952,
+    "interval_begin": 0.009298213125785292,
+    "waitingTime_lag2": 0.005381068896010691,
+    "timeLoss_lag2": 0.004593766892627377,
+    "is_peak_hour": 0.001854680584627626,
+    "density": 0.0011463624615147088
+  },
+  "confusion_matrix_figure": "docs\\figures\\gradient_boosting_v2_phase3_confusion_matrix.png",
+  "feature_importances_csv": "docs\\gradient_boosting_v2_phase3_feature_importances.csv",
+  "feature_importances_figure": "docs\\figures\\gradient_boosting_v2_phase3_feature_importances.png"
+}

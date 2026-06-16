@@ -1,375 +1,212 @@
 # Explication finale du projet PFA
 
-## 1. Vision generale du projet
+## 1. Vision generale
 
-Le projet s'intitule **Prediction et Gestion intelligente du Trafic Routier par Deep Learning**.
+Le projet **Prediction et gestion intelligente du trafic routier** construit une
+chaine complete autour du trafic urbain dans Rabat-Agdal :
 
-L'objectif est de construire un systeme capable de :
+1. simulation SUMO/OpenStreetMap ;
+2. generation de donnees multi-heures ;
+3. enrichissement meteo, temporel et calendrier ;
+4. prediction de congestion ;
+5. analyse de gestion trafic ;
+6. recommandation d'itineraire ;
+7. application Streamlit demonstrable.
 
-- simuler ou exploiter des donnees de circulation routiere ;
-- transformer ces donnees en dataset exploitable ;
-- predire un niveau de congestion ;
-- utiliser cette prediction pour aider au choix d'un itineraire ;
-- presenter le resultat dans une application web claire.
+L'objectif n'est pas seulement de predire une classe de congestion. Le but est
+de transformer cette prediction en aide a la decision : choisir une route et
+surveiller les segments critiques.
 
-Le probleme traite est simple a expliquer : en ville, deux routes peuvent avoir une distance proche, mais ne pas avoir le meme niveau de fluidite. Une route courte peut etre mauvaise si elle traverse des segments congestionnes. Le projet cherche donc a recommander une route en tenant compte de l'etat du trafic, pas seulement de la distance.
+## 2. Phase 1 - Base SUMO multi-heures
 
-L'idee globale du systeme est la suivante :
+La Phase 1 a valide une base de trafic construite a partir de simulations SUMO.
 
-1. on construit une base de trafic avec SUMO et OpenStreetMap ;
-2. on extrait des mesures par segment de route ;
-3. on entraine des modeles de prediction de congestion ;
-4. on calcule un score pour chaque route candidate ;
-5. on recommande la route ayant le score le plus favorable ;
-6. on visualise le resultat dans Streamlit avec une carte interactive.
-
-Ce sujet est interessant parce qu'il depasse un simple modele de classification. Il combine simulation urbaine, traitement de donnees, machine learning, deep learning exploratoire, graphe routier, scoring multi-criteres et interface applicative.
-
-## 2. Phase 1 - Construction de la base trafic
-
-La premiere phase a consiste a construire une base de donnees de circulation.
-
-Le perimetre retenu est Rabat-Agdal. Ce choix est logique pour un PFA : c'est une zone urbaine identifiable, assez dense pour avoir un interet trafic, mais encore raisonnable pour etre simulee et presentee.
-
-Les outils utilises sont :
-
-- **OpenStreetMap**, pour recuperer une representation du reseau routier ;
-- **SUMO**, pour simuler la circulation et generer des mesures trafic ;
-- des fichiers `edgeData`, qui donnent des informations agregees par segment de route.
-
-Trois scenarios de circulation ont ete produits :
-
-- trafic faible ;
-- trafic moyen ;
-- trafic fort.
-
-Chaque scenario correspond a une intensite differente de circulation. Les simulations produisent des fichiers XML puis CSV contenant des mesures comme :
-
-- `edge_id` : identifiant du segment SUMO ;
-- `interval_begin` : instant de mesure ;
-- `density` : densite du trafic ;
-- `speed` : vitesse moyenne ;
-- `timeLoss` : retard ou perte de temps ;
-- autres mesures de circulation selon les sorties SUMO.
-
-Le but de cette phase etait d'obtenir une base trafic exploitable par les etapes de machine learning.
-
-## 3. Phase 2 - Construction du dataset
-
-Apres les simulations, les fichiers issus des scenarios ont ete fusionnes.
-
-Le pipeline de preparation actuel se trouve dans :
+Perimetre :
 
 ```text
-scripts/data_preparation/
+Rabat-Agdal
 ```
 
-Les grandes etapes sont :
+Runs valides :
 
-1. fusionner les scenarios SUMO ;
-2. enrichir les donnees avec des variables temporelles et contextuelles ;
-3. construire une cible de congestion plus propre ;
-4. ajouter des features temporelles de type lag ;
-5. preparer le dataset final pour les modeles.
+- 18 sorties `edgeData` ;
+- 3 scenarios : `faible`, `moyen`, `fort` ;
+- 6 heures : `07:00`, `08:00`, `12:00`, `17:00`, `18:00`, `22:00`.
 
-Les colonnes contextuelles ajoutees permettent de mieux decrire la situation :
+La Phase 1 a aussi valide :
 
-- `scenario_type` ;
-- `hour_of_day` ;
-- `day_type` ;
-- `is_weekend` ;
-- autres indicateurs derives.
+- anti-fuite ;
+- politique NaN ;
+- dictionnaire de donnees ;
+- reconstruction du pipeline ;
+- dataset final avec six valeurs distinctes de `hour_of_day`.
 
-La version finale du dataset tabulaire est :
+## 3. Phase 2 - Enrichissement des donnees
 
-```text
-data/final/traffic_congestion_model_dataset_v2.csv
-```
+La Phase 2 ajoute de la variabilite contextuelle.
 
-Ce fichier est le dataset principal pour les modeles tabulaires.
+Meteo simulee :
 
-Un autre fichier reste important pour l'application :
+- `clear` ;
+- `rain` ;
+- `fog`.
 
-```text
-data/processed/dataset_traffic_phase2_v3_lag_clean.csv
-```
+Features temporelles :
 
-Il conserve `edge_id`, `scenario_type` et les mesures par segment. L'application l'utilise pour associer des metriques aux edges SUMO traces sur la carte.
+- `hour_sin` ;
+- `hour_cos` ;
+- `rush_intensity` ;
+- `speed_drop_ratio`.
 
-Les anciens datasets intermediaires ont une valeur de tracabilite, mais ne sont plus necessaires pour lancer l'application finale.
+Calendrier :
 
-## 4. Phase 3 - Modelisation
+- `is_public_holiday` ;
+- `is_weekend`.
 
-La modelisation a evolue progressivement.
+Le calendrier est adapte au Maroc. La variable Ramadan n'a pas ete ajoutee
+artificiellement, afin de conserver une base defendable.
 
-Au debut, une premiere logique de prediction avait ete construite, mais certains resultats etaient trop optimistes car des colonnes pouvaient reveler directement le scenario. Cette situation a ete identifiee comme une fuite d'information. Le projet a donc ete corrige avec une logique v2 plus rigoureuse.
+## 4. Phase 3 - Modeles
 
-La cible actuelle est :
+La cible est :
 
 ```text
 congestion_level_v2
 ```
 
-Elle represente un niveau de congestion :
+Classes :
 
 - `0` : fluide ;
 - `1` : congestion moderee ;
 - `2` : congestion forte.
 
-Des variables de lag ont ete ajoutees pour introduire une dimension temporelle : le modele peut tenir compte de l'etat recent d'un segment au lieu de regarder uniquement une ligne isolee.
+La comparaison Phase 3 porte sur quatre modeles :
 
-### Random Forest v2
+| Modele | Accuracy | F1 macro | Role |
+|---|---:|---:|---|
+| Random Forest v2 | 0.9159 | 0.9159 | baseline robuste |
+| Gradient Boosting v2 | 0.9346 | 0.9345 | meilleur score Phase 3 |
+| LSTM v1 | 0.8137 | 0.8103 | Deep Learning temporel |
+| BiLSTM + Attention | 0.7986 | 0.7991 | DL avance exploratoire |
 
-Le modele operationnel principal est :
+Message a donner : les modeles tabulaires sont les plus performants dans cette
+version. Le Deep Learning reste pertinent pour montrer une demarche temporelle,
+mais il n'est pas le choix operationnel principal a ce stade.
 
-```text
-models/best_random_forest_v2.pkl
-```
+## 5. Phase 4 - Gestion du trafic
 
-Son score de reference est :
+La Phase 4 renforce la dimension "gestion intelligente".
 
-```text
-accuracy environ 0.7622
-```
+Indicateurs ajoutes :
 
-Il est actuellement le meilleur modele operationnel parce qu'il combine :
+- `near_traffic_light` ;
+- `intersection_stress_index` ;
+- `reliability_score`.
 
-- bonnes performances ;
-- stabilite ;
-- compatibilite avec le dataset tabulaire ;
-- integration possible dans le moteur de recommandation ;
-- interpretation simple devant un jury.
+L'ISI est base sur :
 
-### Gradient Boosting v2
+- `waitingTime` ;
+- `timeLoss` ;
+- `density`.
 
-Un second modele a ete teste :
+La fiabilite est basee sur la variabilite du `traveltime`. Elle permet
+d'expliquer qu'une route rapide en moyenne peut etre moins interessante si elle
+est instable.
 
-```text
-GradientBoostingClassifier
-```
+Une comparaison Plan A / Plan B des feux a ete executee sur un run
+representatif. Elle montre comment le projet peut evaluer l'effet d'un changement
+de plan de feux sur des metriques comme `timeLoss`.
 
-Il a ete entraine pour comparer une autre famille de modeles supervises avec la baseline. Il n'a pas depasse Random Forest v2. Il reste utile pour montrer qu'une comparaison de modeles a ete faite, mais il n'est pas le modele operationnel principal.
+## 6. Phase 5 - Application Streamlit
 
-### LSTM v1
-
-Le projet a aussi prepare des sequences temporelles pour un modele Deep Learning.
-
-Fichier de sequences :
-
-```text
-data/processed/lstm_sequences_v1.npz
-```
-
-Modele prototype :
-
-```text
-models/lstm_v1.pt
-```
-
-Le LSTM v1 ne bat pas Random Forest v2, mais il est important pour le projet car :
-
-- il montre une vraie demarche Deep Learning temporelle ;
-- il exploite des sequences de plusieurs pas de temps ;
-- il ouvre la voie a des modeles GRU/LSTM plus avances ;
-- il est coherent avec le titre du PFA.
-
-Le message a donner au jury est clair : Random Forest v2 est le meilleur modele operationnel actuel, tandis que LSTM v1 est une piste Deep Learning prometteuse mais encore exploratoire.
-
-## 5. Phase 4 - Recommandation d'itineraire
-
-Le projet ne s'arrete pas a la prediction. Une prediction de congestion est utile seulement si elle aide a prendre une decision. C'est pour cela qu'un moteur de recommandation d'itineraire a ete ajoute.
-
-Le module principal est :
-
-```text
-app/domain/route_recommender.py
-```
-
-Le moteur prend plusieurs routes candidates. Chaque route est composee de segments. Pour chaque segment, le systeme cherche a obtenir :
-
-- une longueur ;
-- une densite ;
-- une vitesse ;
-- un retard `timeLoss` ;
-- un niveau de congestion predit ou estime.
-
-Le score d'une route combine plusieurs elements :
-
-- congestion predite ;
-- retard ;
-- densite ;
-- vitesse ;
-- longueur.
-
-L'idee est volontairement explicable : une bonne route doit avoir peu de congestion, peu de retard, une densite raisonnable et une vitesse correcte. Le moteur classe les routes par score croissant. La route avec le score le plus faible est recommandee.
-
-Dans les versions recentes, le scoring est devenu plus coherent avec les edges SUMO reels. Quand les features sont disponibles, le modele Random Forest v2 est utilise pour predire la congestion d'un edge. Sinon, le systeme utilise un fallback base sur les metriques disponibles, en le documentant clairement.
-
-## 6. Phase 5 - Application web
-
-Une interface Streamlit a ete creee pour rendre le projet demonstrable.
-
-Fichier principal :
+Point d'entree :
 
 ```text
 app/streamlit_app.py
 ```
 
-L'application permet de :
+L'application contient :
 
-- presenter le projet ;
-- afficher le meilleur modele actuel ;
-- rappeler le prototype LSTM ;
-- choisir un point de depart et un point d'arrivee ;
-- choisir un contexte de circulation ;
-- recommander une route ;
-- afficher les alternatives ;
-- afficher une carte interactive ;
-- colorer les routes et les segments ;
-- expliquer automatiquement pourquoi une route est recommandee.
+- une vue generale ;
+- une page de recommandation ;
+- un dashboard superviseur.
 
-La carte utilise Folium et `streamlit-folium`. Elle est centree sur Rabat-Agdal. Les points de depart et d'arrivee sont definis dans :
+La recommandation affiche :
 
-```text
-app/config/geo_points.py
-```
+- route conseillee ;
+- score global ;
+- congestion moyenne ;
+- fiabilite ;
+- ISI ;
+- detail par segment ;
+- explication automatique.
 
-Les geometries SUMO sont construites dans :
+Le dashboard superviseur affiche :
 
-```text
-app/routing/sumo_routes.py
-```
+- segments critiques ;
+- intersections sous stress ;
+- ISI ;
+- fiabilite ;
+- comparaison Plan A / Plan B.
 
-Les segments sont colores selon leur congestion :
+Le contexte est visible :
 
-- vert : fluide ;
-- orange : modere ;
-- rouge : fort.
+- heure ;
+- meteo ;
+- date ;
+- heure de pointe ;
+- jour ferie ;
+- weekend.
 
-L'application a evolue progressivement :
-
-1. affichage simple ;
-2. carte interactive ;
-3. routes candidates tracees ;
-4. geometries plus realistes basees sur le reseau SUMO ;
-5. coloration individuelle des segments ;
-6. score global base sur les edges ;
-7. contexte scenario + heure ;
-8. correction de coherence pour eviter les traces SUMO peu credibles.
-
-## 7. Phase 6 - Version actuelle
-
-Aujourd'hui, le projet contient une architecture coherente :
+## 7. Architecture finale
 
 ```text
-app/                  application Streamlit et moteur metier
-data/final/           dataset principal
-data/processed/       dataset edge-level actif et sequences LSTM
-data/raw/sumo_runs/   reseau SUMO et donnees brutes utiles
-models/               modeles principaux
-scripts/              pipeline reproductible
-docs/                 documentation finale et resultats
+app/                  application Streamlit
+data/final/           dataset principal modele
+data/processed/       datasets intermediaires, sequences, sorties gestion trafic
+data/raw/sumo_runs/   runs SUMO et reseau
+models/               modeles entraines
+scripts/              pipeline, modelisation, gestion trafic
+docs/                 documentation finale
 tests/                tests applicatifs
 ```
 
-Les elements essentiels actuels sont :
-
-- dataset principal : `data/final/traffic_congestion_model_dataset_v2.csv` ;
-- dataset edge-level pour l'application : `data/processed/dataset_traffic_phase2_v3_lag_clean.csv` ;
-- sequences LSTM : `data/processed/lstm_sequences_v1.npz` ;
-- meilleur modele : `models/best_random_forest_v2.pkl` ;
-- prototype LSTM : `models/lstm_v1.pt` ;
-- application : `app/streamlit_app.py` ;
-- moteur de recommandation : `app/domain/route_recommender.py`.
-
-Le contexte utilisateur est pris en compte par :
-
-- `scenario_type` : faible, moyen, fort ;
-- `hour_of_day` : actuellement `00:00` ou `01:00`, seules heures vraiment disponibles dans les donnees.
-
-L'application affiche clairement cette limite pour ne pas donner une fausse impression de prediction pour toute la journee.
-
-## 8. Forces actuelles du projet
-
-Le projet est serieux pour plusieurs raisons :
-
-- il part de donnees de simulation routiere, pas seulement d'un CSV artificiel ;
-- il construit une cible de congestion ;
-- il compare plusieurs modeles ;
-- il integre un prototype Deep Learning temporel ;
-- il transforme la prediction en decision avec un moteur de recommandation ;
-- il visualise les resultats dans une interface web ;
-- il utilise progressivement le reseau SUMO local ;
-- il documente les limites au lieu de les cacher ;
-- il contient des tests.
-
-Ce qui peut impressionner un jury, c'est la chaine complete : simulation, donnees, prediction, recommandation, carte, explication. Le projet ressemble a un vrai systeme applicatif, pas seulement a un notebook de machine learning.
-
-## 9. Limites actuelles
-
-Les limites a expliquer honnetement sont :
-
-- les donnees viennent principalement de simulations SUMO ;
-- les heures disponibles sont encore limitees a `00:00` et `01:00` ;
-- certaines routes restent demonstratives si le point choisi est trop loin du reseau SUMO exploitable ;
-- le moteur n'est pas encore un GPS complet ;
-- les poids du score de route sont methodologiques mais pas encore calibres sur des donnees terrain ;
-- le LSTM v1 est un prototype qui ne bat pas encore Random Forest v2 ;
-- l'integration temps reel n'est pas encore en place.
-
-Ces limites ne diminuent pas la valeur du projet. Elles montrent plutot que le systeme est a un stade PFA realiste : une preuve de concept solide, avec une architecture prete a evoluer.
-
-## 10. Comment expliquer le projet simplement
-
-### Explication simple
-
-Le projet simule le trafic dans Rabat-Agdal, apprend a reconnaitre les niveaux de congestion, puis utilise ces predictions pour recommander la route la plus favorable entre deux points.
-
-### Explication plus technique
-
-Nous avons utilise SUMO et OpenStreetMap pour generer des donnees par segment routier. Ces donnees ont ete enrichies avec des variables temporelles et contextuelles. Nous avons construit une cible `congestion_level_v2`, entraine plusieurs modeles de classification, puis integre le meilleur modele dans un moteur de recommandation qui score chaque route candidate a partir de ses segments. L'application Streamlit permet de visualiser les routes, les segments, les scores et la recommandation finale.
-
-### Explication tres courte pour l'oral
-
-Mon projet transforme des donnees de trafic SUMO en predictions de congestion, puis utilise ces predictions pour recommander l'itineraire le plus fluide dans une interface web interactive.
-
-### Messages cles a retenir
-
-- Random Forest v2 est le meilleur modele operationnel actuel.
-- LSTM v1 montre la piste Deep Learning temporelle.
-- Le moteur de recommandation transforme la prediction en decision.
-- La carte rend le resultat comprehensible visuellement.
-- Les limites sont connues et documentees.
-
-## 11. Resume final
-
-Le projet actuel est une preuve de concept complete pour la prediction et la gestion intelligente du trafic routier.
-
-Pour une demonstration, il faut montrer :
-
-1. le dataset principal et la cible de congestion ;
-2. la comparaison des modeles ;
-3. Random Forest v2 comme modele principal ;
-4. LSTM v1 comme prototype Deep Learning ;
-5. l'application Streamlit ;
-6. la carte avec routes et segments colores ;
-7. la recommandation d'itineraire selon le contexte.
-
-Les composants essentiels a connaitre sont :
+Fichiers essentiels :
 
 ```text
 data/final/traffic_congestion_model_dataset_v2.csv
 data/processed/dataset_traffic_phase2_v3_lag_clean.csv
-models/best_random_forest_v2.pkl
-models/lstm_v1.pt
+data/processed/lstm_sequences_v1.npz
+data/processed/edge_traffic_management_metrics.csv
+models/gradient_boosting_v2_phase3.pkl
+models/random_forest_v2_phase3.pkl
+models/lstm_v1_phase3.pt
+models/bilstm_attention_phase3.pt
 app/streamlit_app.py
 app/domain/route_recommender.py
-app/routing/sumo_routes.py
-app/data_access/segment_metrics.py
-app/data_access/edge_predictor.py
-scripts/data_preparation/
-scripts/modeling/
-tests/
 ```
 
-La version actuelle est presentable devant un jury. Elle est techniquement riche, organisee, explicable, testee, et honnete sur ses limites.
+## 8. Forces du projet
+
+- Chaine complete de donnees a application.
+- Simulations SUMO exploitables.
+- Dataset enrichi et anti-fuite.
+- Benchmark ML/DL clair.
+- Indicateurs de gestion trafic.
+- Application interactive.
+- Documentation soutenance.
+
+## 9. Limites
+
+- Donnees simulees et non capteurs reels.
+- Perimetre limite a Rabat-Agdal.
+- Recommandation pas equivalente a un GPS complet.
+- Poids du score de route non calibres terrain.
+- DL encore exploratoire.
+
+## 10. Conclusion
+
+Le projet est presentable comme une preuve de concept complete : il simule,
+prepare, predit, compare, analyse, recommande et visualise. La valeur principale
+est la coherence de la chaine technique et la capacite a expliquer les decisions
+produites par l'application.
