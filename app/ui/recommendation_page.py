@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import streamlit as st
 
 from app.config.context_builder import (
@@ -8,6 +10,7 @@ from app.config.context_builder import (
     SUPPORTED_HOURS,
     build_routing_context,
 )
+from app.config.model_paths import MODEL_METADATA_PATH
 from app.domain.route_recommender import RouteRecommender
 from app.routing.demo_routes import get_available_locations, get_candidate_routes
 from app.routing.sumo_routes import get_snap_diagnostics
@@ -24,9 +27,9 @@ def render_project_overview():
         st.caption("Accuracy 0.9346 | F1 macro 0.9345 sur echantillon stratifie.")
 
     with col2:
-        st.metric("Modele integre a la demo", "Random Forest v2")
+        st.metric("Modele actif", get_model_metadata().get("best_model_name", "N/A"))
         st.caption(
-            "Conserve dans le moteur applicatif pour sa stabilite et son integration existante."
+            "Modele charge depuis les artefacts entraines dans Google Colab."
         )
 
     with col3:
@@ -38,6 +41,44 @@ def render_project_overview():
         "evalue plusieurs itineraires candidats, calcule un score explicable pour "
         "chaque route, puis recommande l'option la plus favorable."
     )
+    render_active_model_info()
+
+
+@st.cache_data(show_spinner=False)
+def get_model_metadata() -> dict:
+    if not MODEL_METADATA_PATH.exists():
+        return {}
+    with MODEL_METADATA_PATH.open("r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def render_active_model_info():
+    metadata = get_model_metadata()
+    if not metadata:
+        st.warning(f"Metadonnees du modele introuvables : {MODEL_METADATA_PATH}")
+        return
+
+    metrics = metadata.get("metrics", {})
+    features = metadata.get("features", [])
+
+    st.markdown("#### Modele actif")
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.metric("Nom du modele", metadata.get("best_model_name", "N/A"))
+        st.caption(f"Fichier : {metadata.get('model_file', 'N/A')}")
+    with col2:
+        st.metric("Accuracy", format_metric_value(metrics.get("accuracy")))
+        st.metric("F1 macro", format_metric_value(metrics.get("f1_macro")))
+    with col3:
+        st.metric("Nombre de features", len(features))
+        st.metric("Lignes d'entrainement", metadata.get("training_rows", "N/A"))
+    st.caption("Source : Google Colab training")
+
+
+def format_metric_value(value) -> str:
+    if value is None:
+        return "N/A"
+    return f"{float(value):.4f}"
 
 
 def render_recommendation_section():
@@ -137,7 +178,7 @@ def render_context_controls():
     st.caption(
         "Heures reellement disponibles dans le dataset actuel : "
         + ", ".join(SUPPORTED_HOUR_LABELS[hour] for hour in SUPPORTED_HOURS)
-        + f". Profil trafic associe : {context.day_type_label}."
+        + f". Profil trafic associe : {context.calendar_day_label}."
     )
     return context
 

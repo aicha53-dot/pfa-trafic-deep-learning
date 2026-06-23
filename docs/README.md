@@ -1,61 +1,106 @@
-# Documentation du projet
+# Prediction et gestion intelligente du trafic routier
 
-Ce dossier contient la documentation finale du projet PFA : resume global,
-architecture, benchmark des modeles, gestion trafic, application Streamlit,
-preparation soutenance et questions jury.
+## Vue d'ensemble
+
+Ce dossier est le point d'entree principal de la documentation finale du PFA. Le
+projet construit une chaine complete pour le perimetre Rabat-Agdal : simulation
+SUMO/OpenStreetMap, preprocessing, construction d'une cible de congestion,
+entrainement ML/DL, export du meilleur modele depuis Google Colab, integration
+dans une application Streamlit, recommandation d'itineraire et tableau de bord
+superviseur.
+
+## Workflow actif final
+
+```text
+SUMO/OpenStreetMap
+-> preprocessing
+-> congestion target
+-> ML/DL training
+-> Colab best model
+-> Streamlit recommendation
+-> supervisor dashboard
+```
+
+## Modele actif
+
+```text
+models/best_model.joblib
+models/best_model_metadata.json
+```
+
+Le fichier metadata contient le nom du modele actif, les metriques, la cible et
+l'ordre exact des features utilisees par l'application.
+
+## Donnees actives de l'application
+
+```text
+data/processed/dataset_traffic_phase2_v3_lag_clean.csv
+data/processed/edge_traffic_management_metrics.csv
+data/processed/intersection_stress_index.csv
+data/processed/top_critical_traffic_segments.csv
+data/processed/traffic_light_plan_ab_comparison.csv
+data/raw/sumo_runs/2026-04-25-09-15-50/osm.net.xml.gz
+```
+
+Le fichier `osm.net.xml.gz` reste actif car il est utilise pour la geometrie des
+routes SUMO dans la carte Streamlit.
 
 ## Lire en premier
 
-1. `final_project_summary.md` : resume final du projet et messages essentiels.
-2. `final_architecture.md` : architecture finale, fichiers et flux de donnees.
-3. `benchmark_models.md` : comparaison RF, GB, LSTM et BiLSTM + Attention.
-4. `phase4_traffic_management.md` : ISI, fiabilite, feux et Plan A/B.
-5. `phase5_application.md` : application Streamlit et dashboard superviseur.
-6. `soutenance_summary.md` : plan oral, ordre des slides et demo.
-7. `jury_questions.md` : questions probables et reponses courtes.
+1. `project_full_understanding.md` : explication complete du projet, phase par phase.
+2. `dataset_deep_dictionary.md` : dictionnaire detaille des datasets et colonnes.
+3. `congestion_score_and_prediction.md` : formule de congestion, cible et prediction.
+4. `route_recommendation_audit.md` : moteur de recommandation et score de route.
+5. `supervisor_dashboard_audit.md` : indicateurs superviseur, ISI, fiabilite et Plan A/B.
+6. `app_numbers_explanation.md` : explication de tous les nombres visibles dans l'app.
+7. `final_defense_script.md` : script oral en francais pour la soutenance.
+8. `defense_questions_and_answers_deep.md` : questions probables du jury et reponses.
 
-## Documents finaux
+## Documents actifs
 
-| Document | Role |
-|---|---|
-| `final_project_summary.md` | Synthese finale du projet valide |
-| `final_architecture.md` | Architecture finale et pipeline reproductible |
-| `benchmark_models.md` | Resultats Phase 3 et justification ML/DL |
-| `phase4_traffic_management.md` | Gestion trafic, ISI, fiabilite, Plan A/B |
-| `phase5_application.md` | Interface finale et parcours de demonstration |
-| `soutenance_summary.md` | Structure de presentation et demo orale |
-| `jury_questions.md` | Preparation aux questions du jury |
+```text
+project_full_understanding.md
+dataset_deep_dictionary.md
+preprocessing_pipeline_audit.md
+model_training_audit.md
+congestion_score_and_prediction.md
+route_recommendation_audit.md
+supervisor_dashboard_audit.md
+streamlit_app_audit.md
+defense_questions_and_answers_deep.md
+final_defense_script.md
+app_numbers_explanation.md
+file_to_phase_mapping.md
+cleanup_architecture_report.md
+data_workflow_trace.md
+```
 
-## Documents techniques utiles
+Les dossiers `figures/` et `metrics/` restent actifs pour conserver les courbes,
+matrices de confusion, metriques historiques et traces Phase 4.
 
-| Document | Role |
-|---|---|
-| `random_forest_v2_phase3_metrics.json` | Metriques detaillees RF Phase 3 |
-| `gradient_boosting_v2_phase3_metrics.json` | Metriques detaillees GB Phase 3 |
-| `lstm_v1_phase3_metrics.json` | Metriques detaillees LSTM Phase 3 |
-| `bilstm_attention_phase3_metrics.json` | Metriques detaillees BiLSTM + Attention |
-| `phase4_traffic_management_summary.json` | Resume machine-readable de la Phase 4 |
-| `phase4_tls_plan_b_summary.md` | Resume comparaison Plan A / Plan B |
+## Commandes utiles
 
-## Figures principales
+Tester le modele exporte :
 
-Les figures utiles pour les slides sont dans `docs/figures/` :
+```bash
+python scripts/test_best_model.py
+```
 
-- matrices de confusion RF et GB ;
-- importances de variables RF et GB ;
-- courbes loss/accuracy LSTM ;
-- courbes loss/accuracy BiLSTM + Attention.
+Tester l'integration du predicteur edge-level :
 
-## Documents historiques conserves
+```bash
+python scripts/test_edge_predictor_integration.py
+```
 
-Certains documents restent utiles pour la tracabilite :
+Lancer l'application :
 
-- `final_project_explanation.md`
-- `model_comparison_v2.md`
-- `lstm_preparation_v1.md`
-- `lstm_results_v1.md`
-- `route_recommendation_design.md`
-- `final_cleanup_report.md`
+```bash
+streamlit run app/streamlit_app.py
+```
 
-Ils ne sont plus le support principal de soutenance, mais ils expliquent
-l'evolution du projet.
+## Notes d'architecture
+
+- Les anciens documents sont conserves dans `docs/archive_docs/`.
+- Les anciens modeles et donnees lourdes sont conserves dans `archive/`.
+- Le dossier `.agents` a ete detecte vide. Une suppression a ete tentee ; si le
+  dossier reste present, c'est uniquement a cause d'une permission/verrou Windows.

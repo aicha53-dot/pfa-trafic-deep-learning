@@ -1,30 +1,67 @@
-# Environnements Python
+# Python environments and caches
 .venv/
 venv/
 env/
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Notebooks et outils locaux
-.ipynb_checkpoints/
+# Local IDE and OS files
 .vscode/
 .idea/
-
-# Fichiers temporaires
-*.tmp
-*.temp
-*.log
+.ipynb_checkpoints/
 Thumbs.db
 Desktop.ini
 
-# Sorties brutes SUMO regenerees localement
-2026-*/
-data/raw/sumo_runs/
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+secrets.*
+.streamlit/secrets.toml
 
-# Donnees et modeles:
-# les CSV et PKL finaux sont suivis explicitement avec Git LFS.
+# Logs and temporary outputs
+*.log
+*.tmp
+*.temp
+tmp/
+temp/
+outputs/
+runs/
 
-# Artefacts volumineux regenerables localement
+# SUMO raw outputs and generated datasets
+data/raw/
+data/final/
+data/processed/*.csv
+data/processed/*.parquet
 data/processed/*.npz
-models/*_phase3*
+data/processed/*.pkl
+data/processed/*.joblib
+
+# Small Streamlit support files kept in Git
+!data/processed/edge_traffic_light_features.csv
+!data/processed/edge_traffic_management_metrics.csv
+!data/processed/intersection_stress_index.csv
+!data/processed/top_critical_traffic_segments.csv
+!data/processed/traffic_light_plan_ab_comparison.csv
+
+# Archived material and heavy model artifacts
+archive/
+models/checkpoints/
+models/*.pkl
+models/*.pt
+models/*.pth
+models/*.ckpt
+models/*.joblib
+!models/best_model.joblib
+!models/best_model_metadata.json
+
+# Generated notebooks and reports
+*.nbconvert.ipynb

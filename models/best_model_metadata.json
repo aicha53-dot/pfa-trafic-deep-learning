@@ -1,0 +1,148 @@
+{
+    "run_id": "20260619_194945",
+    "best_model_name": "random_forest_light",
+    "model_file": "best_model.joblib",
+    "target": "congestion_level_v2",
+    "features": [
+        "interval_begin",
+        "interval_end",
+        "traveltime",
+        "density",
+        "occupancy",
+        "waitingTime",
+        "timeLoss",
+        "speed",
+        "speedRelative",
+        "entered",
+        "left",
+        "flow",
+        "hour_of_day",
+        "minute_of_hour",
+        "is_peak_hour",
+        "speed_lag1",
+        "speed_lag2",
+        "density_lag1",
+        "density_lag2",
+        "waitingTime_lag1",
+        "waitingTime_lag2",
+        "occupancy_lag1",
+        "occupancy_lag2",
+        "timeLoss_lag1",
+        "timeLoss_lag2"
+    ],
+    "training_rows": 50000,
+    "metrics": {
+        "accuracy": 0.9996,
+        "f1_macro": 0.9995452650668546
+    },
+    "all_results": {
+        "random_forest_light": {
+            "accuracy": 0.9996,
+            "f1_macro": 0.9995452650668546,
+            "classification_report": {
+                "0": {
+                    "precision": 0.9991477272727273,
+                    "recall": 0.9997157475838545,
+                    "f1-score": 0.9994316567206593,
+                    "support": 3518.0
+                },
+                "1": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 3968.0
+                },
+                "2": {
+                    "precision": 0.9996019108280255,
+                    "recall": 0.9988066825775657,
+                    "f1-score": 0.9992041384799045,
+                    "support": 2514.0
+                },
+                "accuracy": 0.9996,
+                "macro avg": {
+                    "precision": 0.999583212700251,
+                    "recall": 0.9995074767204734,
+                    "f1-score": 0.9995452650668546,
+                    "support": 10000.0
+                },
+                "weighted avg": {
+                    "precision": 0.999600090836711,
+                    "recall": 0.9996,
+                    "f1-score": 0.9995999772481758,
+                    "support": 10000.0
+                }
+            },
+            "confusion_matrix": [
+                [
+                    3517,
+                    0,
+                    1
+                ],
+                [
+                    0,
+                    3968,
+                    0
+                ],
+                [
+                    3,
+                    0,
+                    2511
+                ]
+            ]
+        },
+        "hist_gradient_boosting": {
+            "accuracy": 0.9993,
+            "f1_macro": 0.999204259105892,
+            "classification_report": {
+                "0": {
+                    "precision": 0.9988633134413185,
+                    "recall": 0.9991472427515634,
+                    "f1-score": 0.9990052579224101,
+                    "support": 3518.0
+                },
+                "1": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 3968.0
+                },
+                "2": {
+                    "precision": 0.9988062077198567,
+                    "recall": 0.9984089101034208,
+                    "f1-score": 0.9986075193952656,
+                    "support": 2514.0
+                },
+                "accuracy": 0.9993,
+                "macro avg": {
+                    "precision": 0.9992231737203917,
+                    "recall": 0.9991853842849947,
+                    "f1-score": 0.999204259105892,
+                    "support": 10000.0
+                },
+                "weighted avg": {
+                    "precision": 0.999299994289428,
+                    "recall": 0.9993,
+                    "f1-score": 0.9992999801130736,
+                    "support": 10000.0
+                }
+            },
+            "confusion_matrix": [
+                [
+                    3515,
+                    0,
+                    3
+                ],
+                [
+                    0,
+                    3968,
+                    0
+                ],
+                [
+                    4,
+                    0,
+                    2510
+                ]
+            ]
+        }
+    }
+}

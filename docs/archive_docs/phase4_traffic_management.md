@@ -62,7 +62,7 @@ Plan B : augmentation de 10 % des phases vertes statiques des 34 feux SUMO, phas
 Sorties Plan A/B :
 
 - `data/processed/traffic_light_plan_ab_comparison.csv`
-- `docs/phase4_tls_plan_b_summary.md`
+- `docs/metrics/phase4_tls_plan_b_summary.md`
 
 ## Statut
 

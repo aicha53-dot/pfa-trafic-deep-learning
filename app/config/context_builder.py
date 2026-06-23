@@ -76,7 +76,11 @@ class RoutingContext:
 
     @property
     def calendar_day_label(self) -> str:
-        return "Weekend" if self.is_weekend else "Jour de semaine"
+        if self.is_public_holiday:
+            return "Jour férié"
+        if self.is_weekend:
+            return "Week-end"
+        return "Jour ouvrable"
 
     @property
     def weather_condition(self) -> str:
@@ -103,7 +107,7 @@ class RoutingContext:
         scenario_label = SCENARIO_LABELS.get(self.scenario_type, self.scenario_type)
         return (
             f"{scenario_label} | depart a {self.hour_of_day:02d}:00 | "
-            f"meteo {self.weather_condition} | {self.day_type_label}"
+            f"meteo {self.weather_condition} | {self.calendar_day_label}"
         )
 
     def as_display_dict(self) -> dict[str, str]:
@@ -111,7 +115,7 @@ class RoutingContext:
             "Heure": SUPPORTED_HOUR_LABELS[self.hour_of_day],
             "Meteo": self.weather_condition,
             "Jour": self.calendar_day_label,
-            "Profil trafic": self.day_type_label,
+            "Profil trafic": self.calendar_day_label,
             "Date": self.service_date.isoformat(),
             "Heure de pointe": "oui" if self.is_peak_hour else "non",
             "Jour ferie": "oui" if self.is_public_holiday else "non",

@@ -37,10 +37,10 @@ Le LSTM et le BiLSTM + Attention sont pertinents pour justifier la piste Deep Le
 
 ## Figures et metriques
 
-- RF : `docs/random_forest_v2_phase3_metrics.json`, `docs/figures/random_forest_v2_phase3_confusion_matrix.png`, `docs/figures/random_forest_v2_phase3_feature_importances.png`
-- GB : `docs/gradient_boosting_v2_phase3_metrics.json`, `docs/figures/gradient_boosting_v2_phase3_confusion_matrix.png`, `docs/figures/gradient_boosting_v2_phase3_feature_importances.png`
-- LSTM : `docs/lstm_v1_phase3_metrics.json`, `docs/figures/lstm_v1_phase3_loss.png`, `docs/figures/lstm_v1_phase3_accuracy.png`
-- BiLSTM + Attention : `docs/bilstm_attention_phase3_metrics.json`, `docs/figures/bilstm_attention_phase3_loss.png`, `docs/figures/bilstm_attention_phase3_accuracy.png`
+- RF : `docs/metrics/random_forest_v2_phase3_metrics.json`, `docs/figures/random_forest_v2_phase3_confusion_matrix.png`, `docs/figures/random_forest_v2_phase3_feature_importances.png`
+- GB : `docs/metrics/gradient_boosting_v2_phase3_metrics.json`, `docs/figures/gradient_boosting_v2_phase3_confusion_matrix.png`, `docs/figures/gradient_boosting_v2_phase3_feature_importances.png`
+- LSTM : `docs/metrics/lstm_v1_phase3_metrics.json`, `docs/figures/lstm_v1_phase3_loss.png`, `docs/figures/lstm_v1_phase3_accuracy.png`
+- BiLSTM + Attention : `docs/metrics/bilstm_attention_phase3_metrics.json`, `docs/figures/bilstm_attention_phase3_loss.png`, `docs/figures/bilstm_attention_phase3_accuracy.png`
 
 ## Conclusion Phase 3
 

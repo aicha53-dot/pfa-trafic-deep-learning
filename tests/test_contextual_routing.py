@@ -15,11 +15,11 @@ from app.routing.demo_routes import get_candidate_routes
 class ContextualRoutingTests(unittest.TestCase):
     def test_context_rejects_hour_not_available_in_dataset(self):
         with self.assertRaises(ValueError):
-            build_routing_context("moyen", 8)
+            build_routing_context("moyen", 3)
 
     def test_context_changes_edge_feature_aggregation(self):
-        weak_context = build_routing_context("faible", 0)
-        strong_context = build_routing_context("fort", 0)
+        weak_context = build_routing_context("faible", 7)
+        strong_context = build_routing_context("fort", 7)
 
         weak_features = load_edge_feature_table(
             scenario_type=weak_context.scenario_type,
@@ -40,8 +40,8 @@ class ContextualRoutingTests(unittest.TestCase):
 
     def test_route_score_changes_with_context(self):
         recommender = RouteRecommender()
-        weak_context = build_routing_context("faible", 0)
-        strong_context = build_routing_context("fort", 0)
+        weak_context = build_routing_context("faible", 7)
+        strong_context = build_routing_context("fort", 7)
 
         weak_routes = get_candidate_routes("Gare Rabat-Agdal", "Arribat Center", weak_context)
         strong_routes = get_candidate_routes("Gare Rabat-Agdal", "Arribat Center", strong_context)

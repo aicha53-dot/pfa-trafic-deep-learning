@@ -12,7 +12,7 @@ from app.data_access.traffic_management import (
 
 
 def render_supervisor_dashboard():
-    st.subheader("Dashboard superviseur")
+    st.subheader("Tableau de bord superviseur")
 
     edge_metrics = load_edge_management_metrics()
     intersections = load_intersection_stress_index()
@@ -80,7 +80,7 @@ def render_supervisor_alerts(edge_metrics: pd.DataFrame):
 
 
 def render_critical_segments(critical_segments: pd.DataFrame):
-    st.markdown("#### Top 5 segments critiques")
+    st.markdown("#### Top 5 des segments critiques")
     if critical_segments.empty:
         st.caption("Aucun fichier de segments critiques disponible.")
         return

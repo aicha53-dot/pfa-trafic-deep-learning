@@ -44,7 +44,7 @@ def render_best_route_card(best_route: RouteEvaluation, routes: list[RouteEvalua
 
     col1, col2, col3, col4, col5 = st.columns(5)
     with col1:
-        st.metric("Meilleure route", best_route.route_id)
+        st.metric("Itinéraire recommandé", best_route.route_id)
     with col2:
         st.metric("Score global", f"{best_route.score:.3f}")
     with col3:
@@ -89,7 +89,7 @@ def render_automatic_interpretation(routes: list[RouteEvaluation]):
 
 
 def render_routes_table(routes: list[RouteEvaluation]):
-    st.markdown("#### Classement des routes candidates")
+    st.markdown("#### Classement des itinéraires candidats")
     table = pd.DataFrame(
         [
             {

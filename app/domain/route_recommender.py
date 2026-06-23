@@ -9,12 +9,14 @@ import numpy as np
 import pandas as pd
 
 from app.config.context_builder import RoutingContext
-from app.config.model_features import MODEL_FEATURES
-from app.data_access.edge_predictor import EdgeCongestionPredictor
+from app.config.model_paths import MODEL_PATH
+from app.data_access.edge_predictor import (
+    EdgeCongestionPredictor,
+    patch_sklearn_model_compatibility,
+)
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_MODEL_PATH = PROJECT_ROOT / "models" / "best_random_forest_v2.pkl"
+DEFAULT_MODEL_PATH = MODEL_PATH
 
 
 @dataclass(frozen=True)
@@ -71,7 +73,7 @@ class RouteRecommender:
         self.context = context
         self.model_path = Path(model_path) if model_path else None
         self.model = self._load_model(self.model_path) if self.model_path else None
-        self.edge_predictor = EdgeCongestionPredictor(self.model) if self.model is not None else None
+        self.edge_predictor = EdgeCongestionPredictor(self.model)
 
     def recommend(
         self,
@@ -245,8 +247,12 @@ class RouteRecommender:
         )
 
     def predict_congestion_level(self, segment: Mapping[str, Any]) -> int:
-        if self.model is not None and self._has_model_features(segment):
-            features = pd.DataFrame([[float(segment.get(col, 0.0)) for col in MODEL_FEATURES]], columns=MODEL_FEATURES)
+        feature_order = self.edge_predictor.feature_order
+        if self.model is not None and self._has_model_features(segment, feature_order):
+            features = pd.DataFrame(
+                [[float(segment.get(col, 0.0)) for col in feature_order]],
+                columns=feature_order,
+            )
             return int(self.model.predict(features)[0])
 
         return self._rule_based_congestion_level(segment)
@@ -266,11 +272,11 @@ class RouteRecommender:
     def _load_model(model_path: Path | None):
         if model_path is None or not model_path.exists():
             return None
-        return joblib.load(model_path)
+        return patch_sklearn_model_compatibility(joblib.load(model_path))
 
     @staticmethod
-    def _has_model_features(segment: Mapping[str, Any]) -> bool:
-        return all(feature in segment for feature in MODEL_FEATURES)
+    def _has_model_features(segment: Mapping[str, Any], feature_order: Sequence[str]) -> bool:
+        return all(feature in segment for feature in feature_order)
 
     def _rule_based_congestion_level(self, segment: Mapping[str, Any]) -> int:
         density = self._bounded_ratio(segment.get("density", 0.0), self.config.reference_density)

@@ -30,7 +30,7 @@ def main():
     )
 
     overview_tab, recommendation_tab, supervisor_tab = st.tabs(
-        ["Vue generale", "Recommandation", "Dashboard superviseur"]
+        ["Vue generale", "Recommandation", "Tableau de bord superviseur"]
     )
 
     with overview_tab:
